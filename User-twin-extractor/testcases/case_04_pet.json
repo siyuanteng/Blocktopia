@@ -1,0 +1,35 @@
+{
+  "context": {
+    "now": "2026-01-18T19:10:00-06:00",
+    "caseId": "case_04_pet",
+    "taskType": "decision_context",
+    "locale": "zh-CN",
+    "decisionGoal": "Choose a suitable pet species that fits lifestyle, time availability, and emotional expectations.",
+    "decisionStage": "early_exploration",
+    "blockerPrinciple": "Ask needs_confirmation only if missing info blocks suitability assessment.",
+    "capabilityHints": ["lifestyle_fit", "long_term_commitment"]
+  },
+  "userEvidence": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T19:02:00-06:00",
+      "content": "我平时工作比较忙，希望宠物不要需要全天候的照顾。"
+    },
+    {
+      "id": "ue_002",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T19:04:00-06:00",
+      "content": "我希望宠物能提供一定的情感陪伴，而不是完全独立型。"
+    },
+    {
+      "id": "ue_003",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T19:06:00-06:00",
+      "content": "我目前住在公寓里，不太适合体型特别大的动物。"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "context": {
+    "now": "2026-01-18T18:40:00-06:00",
+    "caseId": "case_02_offer_compare",
+    "taskType": "decision_context",
+    "locale": "zh-CN",
+    "decisionGoal": "Compare multiple job offers and decide which one best fits long-term career and life priorities.",
+    "decisionStage": "comparison",
+    "blockerPrinciple": "Ask needs_confirmation only if missing info blocks meaningful comparison.",
+    "capabilityHints": ["tradeoff_analysis", "long_term_evaluation"]
+  },
+  "userEvidence": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:32:00-06:00",
+      "content": "我更看重长期成长和学习机会，而不是短期的薪资最大化。"
+    },
+    {
+      "id": "ue_002",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:34:00-06:00",
+      "content": "工作和生活的平衡对我来说很重要，不希望长期高强度加班。"
+    },
+    {
+      "id": "ue_003",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:36:00-06:00",
+      "content": "我希望这份工作能对我未来 5-10 年的职业发展有帮助。"
+    }
+  ]
+}

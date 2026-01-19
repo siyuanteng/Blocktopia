@@ -1,0 +1,35 @@
+{
+  "context": {
+    "now": "2026-01-18T18:30:00-06:00",
+    "caseId": "case_01_housing_min",
+    "taskType": "decision_context",
+    "locale": "zh-CN",
+    "decisionGoal": "Choose a new apartment building or unit based on safety, budget, and daily convenience.",
+    "decisionStage": "early_filtering",
+    "blockerPrinciple": "Ask needs_confirmation only if missing info blocks feasibility or filtering.",
+    "capabilityHints": ["constraint_filtering", "feasibility_evaluation"]
+  },
+  "userEvidence": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:20:00-06:00",
+      "content": "我最在意的是安全性，最好能接近 Lakeshore East 那种安静和安全的感觉。"
+    },
+    {
+      "id": "ue_002",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:22:00-06:00",
+      "content": "预算最好控制在每月 2000 到 2700 美元之间。"
+    },
+    {
+      "id": "ue_003",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:24:00-06:00",
+      "content": "我希望单程通勤不要超过 45 分钟。"
+    }
+  ]
+}

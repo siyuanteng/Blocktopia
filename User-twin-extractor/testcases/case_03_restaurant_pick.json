@@ -1,0 +1,35 @@
+{
+  "context": {
+    "now": "2026-01-18T19:00:00-06:00",
+    "caseId": "case_03_restaurant_pick",
+    "taskType": "decision_context",
+    "locale": "zh-CN",
+    "decisionGoal": "Choose a restaurant for dinner that fits current mood, time, and convenience.",
+    "decisionStage": "quick_decision",
+    "blockerPrinciple": "Ask needs_confirmation only if missing info blocks making a reasonable recommendation.",
+    "capabilityHints": ["preference_matching", "quick_filtering"]
+  },
+  "userEvidence": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:50:00-06:00",
+      "content": "我今天不想吃太油腻的东西，想吃点相对清淡的。"
+    },
+    {
+      "id": "ue_002",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:52:00-06:00",
+      "content": "最好是走路 15 分钟内能到的地方。"
+    },
+    {
+      "id": "ue_003",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:54:00-06:00",
+      "content": "预算大概每人 30 美元左右。"
+    }
+  ]
+}

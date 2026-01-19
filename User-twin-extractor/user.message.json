@@ -1,0 +1,28 @@
+{
+  "context": {
+    "now": "2026-01-18T12:00:00-06:00",
+    "caseId": "case_onboarding_001",
+    "taskType": "decision_context",
+    "locale": "zh-CN",
+    "decisionGoal": "Make a choice based on user-stated preferences and constraints.",
+    "decisionStage": "early_filtering",
+    "blockerPrinciple": "Ask needs_confirmation only if missing info blocks filtering, feasibility evaluation, or meaningful comparison.",
+    "capabilityHints": ["constraint_filtering", "feasibility_evaluation", "option_comparison"]
+  },
+  "userEvidence": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T10:12:00-06:00",
+      "content": "我租房最重要的是安全性要和 Lakeshore East 差不多，其次是视野要开阔。"
+    },
+    {
+      "id": "ue_002",
+      "type": "form_field",
+      "source": "onboarding_form",
+      "timestamp": "2026-01-18T10:15:00-06:00",
+      "content": "预算：1800-2700 美元每月；通勤单程不超过 45 分钟。"
+    }
+  ]
+}
