@@ -1,0 +1,135 @@
+{
+  "metric_catalog": {
+    "id": "catalog_choose_rental_v1",
+    "metrics": {
+      "money.total_monthly_cost": {
+        "label": "月度总成本",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd_per_month",
+        "meterKey": "money",
+        "formula": "money.rent + money.pet_rent_monthly + (money.pet_fee_one_time / 12)"
+      },
+      "time.commute_one_way": {
+        "label": "单程通勤",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "minutes",
+        "meterKey": "time"
+      },
+      "safety.night_walk_risk": {
+        "label": "夜路安全风险",
+        "kind": "score_1_5",
+        "tokenType": "risk",
+        "meterKey": "safety"
+      },
+      "policy.pets": {
+        "label": "宠物政策",
+        "kind": "policy",
+        "tokenType": "lever",
+        "meterKey": "convenience"
+      },
+      "score.overall_fit": {
+        "label": "生活匹配度",
+        "kind": "score_1_100",
+        "tokenType": "return",
+        "meterKey": "growth",
+        "formula": "100 - (money.total_monthly_cost / 50) - time.commute_one_way"
+      }
+    }
+  },
+
+  "user_twin": {
+    "catalogId": "catalog_choose_rental_v1",
+
+    "userValues": {
+      "money.budget_monthly_max": {
+        "value": 2600,
+        "unit": "usd_per_month",
+        "confidence": 0.9,
+        "evidenceRefIds": ["e_budget_from_input_twin"]
+      },
+      "time.commute_one_way_max": {
+        "value": 45,
+        "unit": "minutes",
+        "confidence": 0.9,
+        "evidenceRefIds": ["e_commute_from_input_twin"]
+      }
+    },
+
+    "constraints": [
+      {
+        "id": "c_budget",
+        "metric": "money.total_monthly_cost",
+        "op": "<=",
+        "valueFrom": "money.budget_monthly_max",
+        "hard": true
+      },
+      {
+        "id": "c_commute",
+        "metric": "time.commute_one_way",
+        "op": "<=",
+        "valueFrom": "time.commute_one_way_max",
+        "hard": true
+      }
+    ],
+
+    "triggers": [
+      {
+        "id": "t_cost_over_budget",
+        "metric": "money.total_monthly_cost",
+        "op": ">",
+        "valueFrom": "money.budget_monthly_max",
+        "effect": {
+          "type": "risk_event",
+          "meterDelta": { "stress": 2, "money": -2 }
+        }
+      }
+    ],
+
+    "unknown": [
+      { "key": "safety.night_walk_risk_user_threshold", "reason": "missing" }
+    ]
+  },
+
+  "decision_context": {
+    "tasks": [
+      {
+        "taskAreaId": "ta_primary",
+        "taskType": "choose_rental",
+        "label": "生活模拟",
+        "layout": { "x": 0, "y": 0 },
+        "requiredTokenKeys": [
+          "score.overall_fit",
+          "money.total_monthly_cost",
+          "time.commute_one_way",
+          "safety.night_walk_risk",
+          "policy.pets"
+        ],
+        "candidateEntityType": "rental_unit",
+        "candidateEntityIds": ["unit_simulation_a"]
+      }
+    ]
+  },
+
+  "evidence_pack": {
+    "evidence": [
+      {
+        "id": "e_price_high_prio",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 1,
+        "sourceMeta": { "title": "Downtown Luxury Apt", "url": "" },
+        "facts": { "money.rent": 3000, "money.pet_rent_monthly": 50, "money.pet_fee_one_time": 0 }
+      },
+      {
+        "id": "e_location",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 5,
+        "sourceMeta": { "title": "Map Data", "url": "" },
+        "facts": { "time.commute_one_way": 60, "safety.night_walk_risk": 1, "policy.pets": "allowed" }
+      }
+    ]
+  }
+}

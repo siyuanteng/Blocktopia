@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "0.0.1",
+  "core_facts": [],
+  "preferences": [
+    {
+      "key": "safety.priority",
+      "kind": "weight",
+      "valueObj": {
+        "num": 0.9
+      },
+      "valueType": "number",
+      "valueUnit": "normalized_range_0_1",
+      "scope": "case:case_01_housing_min",
+      "stability": "candidate",
+      "confidence": 0.9,
+      "evidenceRefIds": [
+        "ue_001"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T10:12:00-06:00"
+    },
+    {
+      "key": "view.priority",
+      "kind": "weight",
+      "valueObj": {
+        "num": 0.8
+      },
+      "valueType": "number",
+      "valueUnit": "normalized_range_0_1",
+      "scope": "case:case_01_housing_min",
+      "stability": "candidate",
+      "confidence": 0.8,
+      "evidenceRefIds": [
+        "ue_001"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T10:12:00-06:00"
+    },
+    {
+      "key": "money.rent_budget_monthly",
+      "kind": "threshold",
+      "valueObj": {
+        "range": {
+          "min": 1800,
+          "max": 2700
+        }
+      },
+      "valueType": "object",
+      "valueUnit": "usd_per_month",
+      "scope": "case:case_01_housing_min",
+      "stability": "candidate",
+      "confidence": 0.95,
+      "evidenceRefIds": [
+        "ue_002"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T10:15:00-06:00"
+    },
+    {
+      "key": "time.commute.one_way_max",
+      "kind": "threshold",
+      "valueObj": {
+        "num": 45
+      },
+      "valueType": "number",
+      "valueUnit": "minutes",
+      "scope": "case:case_01_housing_min",
+      "stability": "candidate",
+      "confidence": 0.95,
+      "evidenceRefIds": [
+        "ue_002"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T10:15:00-06:00"
+    }
+  ],
+  "needs_confirmation": [],
+  "evidence_index": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T10:12:00-06:00",
+      "content": "我租房最重要的是安全性要和 Lakeshore East 差不多，其次是视野要开阔。"
+    },
+    {
+      "id": "ue_002",
+      "type": "form_field",
+      "source": "onboarding_form",
+      "timestamp": "2026-01-18T10:15:00-06:00",
+      "content": "预算：1800-2700 美元每月；通勤单程不超过 45 分钟。"
+    }
+  ]
+}

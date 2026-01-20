@@ -1,0 +1,26 @@
+{
+  "specVersion": "1.0",
+  "id": "mapping_case_01_housing_min_v1",
+  "notes": "Deterministic mapping from Input Twin (extractor output) to runtime user_twin for World Compiler.",
+  "mappings": [
+    {
+      "from": { "section": "core_facts", "key": "monthly_budget" },
+      "to":   { "category": "constraints", "key": "money.rent_budget_monthly", "kind": "threshold", "valueType": "range", "valueUnit": "usd_per_month" }
+    },
+    {
+      "from": { "section": "core_facts", "key": "max_commute_time" },
+      "to":   { "category": "constraints", "key": "time.commute.one_way_max", "kind": "threshold", "valueType": "number", "valueUnit": "minutes" }
+    },
+    {
+      "from": { "section": "preferences", "key": "safety_standard" },
+      "to":   { "category": "constraints", "key": "safety.benchmark", "kind": "must_have", "valueType": "string", "valueUnit": "benchmark" }
+    },
+    {
+      "from": { "section": "preferences", "key": "view_quality" },
+      "to":   { "category": "metrics", "key": "view.preference", "kind": "note", "valueType": "string", "valueUnit": "descriptive", "weight": 0.7 }
+    }
+  ],
+  "defaults": {
+    "metricWeight": 0.5
+  }
+}

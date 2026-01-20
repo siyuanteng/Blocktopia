@@ -1,0 +1,264 @@
+{
+  "metric_catalog": {
+    "id": "catalog_choose_rental_v2",
+    "metrics": {
+      "money.total_monthly_cost": {
+        "label": "月度总成本",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd_per_month",
+        "meterKey": "money",
+        "formula": "money.rent + money.pet_rent_monthly + (money.pet_fee_one_time / 12)"
+      },
+      "time.commute_one_way": {
+        "label": "单程通勤",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "minutes",
+        "meterKey": "time"
+      },
+      "safety.night_walk_risk": {
+        "label": "夜路安全风险",
+        "kind": "score_1_5",
+        "tokenType": "risk",
+        "meterKey": "safety"
+      },
+      "policy.pets": {
+        "label": "宠物政策",
+        "kind": "policy",
+        "tokenType": "lever",
+        "meterKey": "convenience"
+      },
+      "score.overall_fit": {
+        "label": "生活匹配度",
+        "kind": "score_1_100",
+        "tokenType": "return",
+        "meterKey": "growth",
+        "formula": "100 - (money.total_monthly_cost / 50) - time.commute_one_way"
+      },
+      "safety.crime_12mo_500m": {
+        "label": "近12个月500m内案件数",
+        "kind": "number",
+        "tokenType": "risk",
+        "unit": "count",
+        "meterKey": "safety"
+      },
+      "convenience.nearest_grocery_m": {
+        "label": "最近Grocery距离",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "meters",
+        "meterKey": "convenience"
+      },
+      "convenience.grocery_count_800m": {
+        "label": "800m内Grocery数量",
+        "kind": "number",
+        "tokenType": "return",
+        "unit": "count",
+        "meterKey": "convenience"
+      },
+      "explore.explore_count_800m": {
+        "label": "800m内探索点数量（餐厅+公园+博物馆）",
+        "kind": "number",
+        "tokenType": "return",
+        "unit": "count",
+        "meterKey": "growth"
+      },
+      "transport.nearest_transit_m": {
+        "label": "最近轨道/地铁站距离",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "meters",
+        "meterKey": "time"
+      },
+      "transport.parking_count_500m": {
+        "label": "500m内停车点数量（OSM/POI）",
+        "kind": "number",
+        "tokenType": "lever",
+        "unit": "count",
+        "meterKey": "convenience"
+      }
+    }
+  },
+  "user_twin": {
+    "catalogId": "catalog_choose_rental_v2",
+    "userValues": {
+      "money.budget_monthly_max": {
+        "value": 2600,
+        "unit": "usd_per_month",
+        "confidence": 0.9,
+        "evidenceRefIds": ["e_budget_from_input_twin"]
+      },
+      "time.commute_one_way_max": {
+        "value": 45,
+        "unit": "minutes",
+        "confidence": 0.9,
+        "evidenceRefIds": ["e_commute_from_input_twin"]
+      },
+      "preference.quiet_weight": {
+        "value": 0.7,
+        "unit": "ratio_0_1",
+        "confidence": 0.6,
+        "evidenceRefIds": ["e_pref_from_input_twin"]
+      },
+      "preference.explore_weight": {
+        "value": 0.5,
+        "unit": "ratio_0_1",
+        "confidence": 0.6,
+        "evidenceRefIds": ["e_pref_from_input_twin"]
+      }
+    },
+    "constraints": [
+      {
+        "id": "c_budget",
+        "metric": "money.total_monthly_cost",
+        "op": "<=",
+        "valueFrom": "money.budget_monthly_max",
+        "hard": true
+      },
+      {
+        "id": "c_commute",
+        "metric": "time.commute_one_way",
+        "op": "<=",
+        "valueFrom": "time.commute_one_way_max",
+        "hard": true
+      }
+    ],
+    "triggers": [
+      {
+        "id": "t_cost_over_budget",
+        "metric": "money.total_monthly_cost",
+        "op": ">",
+        "valueFrom": "money.budget_monthly_max",
+        "effect": {
+          "type": "risk_event",
+          "meterDelta": { "stress": 2, "money": -2 }
+        }
+      }
+    ],
+    "unknown": [{ "key": "safety.night_walk_risk_user_threshold", "reason": "missing" }]
+  },
+  "decision_context": {
+    "tasks": [
+      {
+        "taskAreaId": "ta_primary",
+        "taskType": "choose_rental",
+        "label": "生活模拟",
+        "layout": { "x": 0, "y": 0 },
+        "requiredTokenKeys": [
+          "score.overall_fit",
+          "money.total_monthly_cost",
+          "time.commute_one_way",
+          "transport.nearest_transit_m",
+          "transport.parking_count_500m",
+          "safety.night_walk_risk",
+          "safety.crime_12mo_500m",
+          "convenience.nearest_grocery_m",
+          "convenience.grocery_count_800m",
+          "explore.explore_count_800m",
+          "policy.pets"
+        ],
+        "candidateEntityType": "rental_unit",
+        "candidateEntityIds": ["unit_simulation_a"],
+        "metricBundleIds": ["bundle_housing_v1"]
+      }
+    ]
+  },
+  "evidence_pack": {
+    "evidence": [
+      {
+        "id": "e_listing_primary",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 1,
+        "sourceMeta": { "title": "Listing (Primary)", "url": "https://REPLACE_WITH_LISTING_URL" },
+        "facts": {
+          "money.rent": 3000,
+          "money.pet_rent_monthly": 50,
+          "money.pet_fee_one_time": 0,
+          "policy.pets": "allowed"
+        },
+        "summary": "Primary listing evidence. Replace URL and facts with extracted values from the listing or screenshots.",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "e_transit_commute_est",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 40,
+        "sourceMeta": {
+          "title": "Transit + Commute Estimate (GTFS/heuristic)",
+          "url": "https://REPLACE_WITH_TRANSIT_SOURCE_OR_INTERNAL_QUERY"
+        },
+        "facts": { "time.commute_one_way": 60, "transport.nearest_transit_m": 420 },
+        "summary": "Computed from nearest transit stop distance and a coarse commute estimate to the user's target destination.",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "e_crime_agg",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 50,
+        "sourceMeta": {
+          "title": "Chicago Crime Aggregation (last 12 months, 500m)",
+          "url": "https://REPLACE_WITH_CHICAGO_DATA_PORTAL_QUERY_OR_SAVED_REPORT"
+        },
+        "facts": { "safety.crime_12mo_500m": 12, "safety.night_walk_risk": 3 },
+        "summary": "Aggregated from public crime data with a transparent radius and date range. Risk score is a simple mapping from the count to 1–5.",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "e_osm_grocery",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 60,
+        "sourceMeta": { "title": "OSM POI: Grocery", "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT" },
+        "facts": { "convenience.nearest_grocery_m": 380, "convenience.grocery_count_800m": 2 },
+        "summary": "Derived from OpenStreetMap POI query within a walkable radius.",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "e_osm_explore",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 70,
+        "sourceMeta": {
+          "title": "OSM POI: Explore (restaurants + parks + museums)",
+          "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT"
+        },
+        "facts": { "explore.explore_count_800m": 35 },
+        "summary": "Derived from OpenStreetMap POI categories used for “nearby exploration”.",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "e_osm_parking",
+        "entityId": "unit_simulation_a",
+        "entityType": "rental_unit",
+        "priority": 80,
+        "sourceMeta": { "title": "OSM POI: Parking", "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT" },
+        "facts": { "transport.parking_count_500m": 4 },
+        "summary": "Parking availability proxy based on nearby parking POIs (hackathon simplification).",
+        "viewMode": "cached_excerpts"
+      }
+    ]
+  },
+  "metric_bundles": {
+    "bundle_housing_v1": {
+      "label": "Housing (Hackathon v1)",
+      "description": "A small, stable set of housing signals for safety, grocery, explore, and transport used for event triggering in the simulator.",
+      "tokenKeys": [
+        "score.overall_fit",
+        "money.total_monthly_cost",
+        "time.commute_one_way",
+        "transport.nearest_transit_m",
+        "transport.parking_count_500m",
+        "safety.night_walk_risk",
+        "safety.crime_12mo_500m",
+        "convenience.nearest_grocery_m",
+        "convenience.grocery_count_800m",
+        "explore.explore_count_800m",
+        "policy.pets"
+      ]
+    }
+  }
+}

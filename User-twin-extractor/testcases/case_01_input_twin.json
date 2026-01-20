@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "1.0.0",
+  "core_facts": [
+    {
+      "key": "monthly_rent_budget",
+      "valueObj": {
+        "range": {
+          "min": 2000,
+          "max": 2700
+        }
+      },
+      "valueType": "range",
+      "valueUnit": "USD",
+      "confidence": 1,
+      "evidenceRefIds": [
+        "ue_002"
+      ],
+      "lastObservedAt": "2026-01-18T18:30:00-06:00"
+    },
+    {
+      "key": "max_one_way_commute_time",
+      "valueObj": {
+        "num": 45
+      },
+      "valueType": "num",
+      "valueUnit": "minutes",
+      "confidence": 1,
+      "evidenceRefIds": [
+        "ue_003"
+      ],
+      "lastObservedAt": "2026-01-18T18:30:00-06:00"
+    }
+  ],
+  "preferences": [
+    {
+      "key": "safety_priority",
+      "kind": "need",
+      "valueObj": {
+        "str": "high"
+      },
+      "valueType": "str",
+      "valueUnit": "priority_level",
+      "scope": "housing_environment",
+      "stability": "stable",
+      "confidence": 1,
+      "evidenceRefIds": [
+        "ue_001"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T18:30:00-06:00"
+    },
+    {
+      "key": "neighborhood_vibe_reference",
+      "kind": "desire",
+      "valueObj": {
+        "str": "Lakeshore East"
+      },
+      "valueType": "str",
+      "valueUnit": "location_reference",
+      "scope": "neighborhood",
+      "stability": "stable",
+      "confidence": 0.9,
+      "evidenceRefIds": [
+        "ue_001"
+      ],
+      "sourceCaseIds": [
+        "case_01_housing_min"
+      ],
+      "lastObservedAt": "2026-01-18T18:30:00-06:00"
+    }
+  ],
+  "needs_confirmation": [
+    {
+      "key": "commute_destination_address",
+      "question": "能提供一下您的工作地点或学校的具体地址吗？",
+      "reason": "为了准确计算通勤时间是否在 45 分钟以内，需要明确的目的地坐标。",
+      "evidenceRefIds": [
+        "ue_003"
+      ]
+    },
+    {
+      "key": "unit_type_requirement",
+      "question": "您对公寓的房型（如开间 Studio、一居室等）有具体要求吗？",
+      "reason": "房型将直接决定 2000-2700 美元预算在特定区域的适用性。",
+      "evidenceRefIds": [
+        "ue_002"
+      ]
+    }
+  ],
+  "evidence_index": [
+    {
+      "id": "ue_001",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:20:00-06:00",
+      "content": "我最在意的是安全性，最好能接近 Lakeshore East 那种安静和安全的感觉。"
+    },
+    {
+      "id": "ue_002",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:22:00-06:00",
+      "content": "预算最好控制在每月 2000 到 2700 美元之间。"
+    },
+    {
+      "id": "ue_003",
+      "type": "text",
+      "source": "user_chat",
+      "timestamp": "2026-01-18T18:24:00-06:00",
+      "content": "我希望单程通勤不要超过 45 分钟。"
+    }
+  ]
+}

@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Milestone A+B - Unit Registry + Evidence Builder + Auto Metrics</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.35; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+    .col { flex: 1 1 520px; min-width: 340px; }
+    textarea, input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    textarea { min-height: 240px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    button { padding: 10px 12px; border: 1px solid #222; background: #fff; border-radius: 10px; cursor: pointer; }
+    button.primary { background: #111; color: #fff; }
+    button.ghost { border-color: #ddd; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 12px; margin: 10px 0; }
+    .muted { color: #666; font-size: 12px; }
+    .danger { color: #b00020; }
+    .ok { color: #0b6b2f; }
+    .units { max-height: 420px; overflow: auto; }
+    .unit-card { border: 1px solid #eee; border-radius: 12px; padding: 10px; margin: 10px 0; }
+    .unit-top { display:flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .pill { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #f3f3f3; padding: 4px 8px; border-radius: 999px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .small { font-size: 12px; }
+    .hr { height: 1px; background: #eee; margin: 10px 0; }
+    code { background: #f6f6f6; padding: 0 4px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Milestone A + B：多 Unit 建档 + 证据空壳 + 自动补齐四类指标</h1>
+  <p class="muted">
+    A：贴链接 → 自动生成 unitId → 生成 per-unit 证据空壳（listing + transit + crime + grocery + explore + parking）<br/>
+    B：给每个 unit 一个地址或坐标 → 一键拉取/计算四类指标 → 写回 facts → 导出 user message → 粘到 World Compiler 编译
+  </p>
+
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <strong>1) 粘贴 user message 模板 JSON</strong>
+          <button class="ghost" id="loadStub">Load Stub (仅演示)</button>
+        </div>
+        <p class="muted">
+          把你那份模板（例如 <code>user.message.hackathon.ABC.json</code>）全部粘贴进来。
+          这个页面会只改两块：<code>candidateEntityIds</code> 和 <code>evidence_pack.evidence</code>。
+        </p>
+        <textarea id="templateJson" placeholder="在这里粘贴 user message 模板 JSON..."></textarea>
+        <p id="templateStatus" class="muted"></p>
+      </div>
+
+      <div class="card">
+        <strong>2) 设置通勤目的地（可选，但推荐）</strong>
+        <p class="muted">
+          用于估算 <code>time.commute_one_way</code>。默认是 Chicago Union Station。
+          你也可以填 “OTC/Union Station/公司地址”等，然后点 Geocode。
+        </p>
+        <div class="grid3">
+          <input id="destAddress" placeholder="目的地地址（可选）" />
+          <input id="destLat" placeholder="dest lat（可选）" />
+          <input id="destLon" placeholder="dest lon（可选）" />
+        </div>
+        <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+          <button id="geocodeDest" class="primary">Geocode Destination</button>
+          <button id="useUnion" class="ghost">Use Union Station Default</button>
+        </div>
+        <p id="destStatus" class="muted"></p>
+      </div>
+
+      <div class="card">
+        <strong>3) 添加 Units（listing + 地址/坐标）</strong>
+        <p class="muted">
+          建议每个 unit 填一个地址（更稳定）；如果你已经知道经纬度也可以直接填。
+        </p>
+        <input id="listingUrl" placeholder="Listing URL（必填）" />
+        <input id="unitAddress" placeholder="Unit 地址（推荐填：例如 Arkadia West Loop, Chicago, IL）" style="margin-top:8px;" />
+        <div class="grid2" style="margin-top:8px;">
+          <input id="unitLat" placeholder="lat（可选）" />
+          <input id="unitLon" placeholder="lon（可选）" />
+        </div>
+
+        <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+          <button class="primary" id="addUnit">Add Unit</button>
+          <button id="clearUnits" class="ghost">Clear Units</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <strong class="small">已添加 Units</strong>
+        <div class="units" id="unitList"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <strong>4) Milestone B：一键自动补齐四类指标</strong>
+          <button id="autoFillB" class="primary">Auto-fill (Milestone B)</button>
+        </div>
+        <p class="muted">
+          会为每个 unit 写入以下 facts（四类全做）：<br/>
+          安全：<code>safety.crime_12mo_500m</code> + <code>safety.night_walk_risk</code>（Chicago Crime 数据）<br/>
+          Grocery：<code>convenience.nearest_grocery_m</code> + <code>convenience.grocery_count_800m</code>（OSM）<br/>
+          探索：<code>explore.explore_count_800m</code>（餐厅+公园+博物馆，OSM）<br/>
+          交通停车：<code>transport.nearest_transit_m</code> + <code>transport.parking_count_500m</code> + <code>time.commute_one_way</code>（OSM + 目的地粗估）
+        </p>
+        <p id="bStatus" class="muted"></p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <strong>5) 生成组装后的 user message JSON（给 World Compiler 用）</strong>
+          <button id="copyOut" class="ghost">Copy Output</button>
+        </div>
+        <div style="display:flex; gap: 10px; margin: 10px 0; flex-wrap: wrap;">
+          <button class="primary" id="generate">Generate user message</button>
+          <button class="ghost" id="download">Download JSON</button>
+        </div>
+        <p id="genStatus" class="muted"></p>
+        <textarea id="outputJson" placeholder="输出会出现在这里..."></textarea>
+      </div>
+
+      <div class="card">
+        <strong>解释：你刚贴的 WorldGraph 输出有什么用？</strong>
+        <p class="muted">
+          这是 compiler 的“编译结果”，会给你：option blocks + tokens + evidence index。<br/>
+          A 完成时，tokens 可能为 null（因为 facts 未填）；B 完成后再编译，tokens 就会有值，并可以用于 simulator 事件触发。
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // =========================
+  // Storage
+  // =========================
+  const LS_UNITS = "milestoneAB_units_v2";
+  const LS_DEST  = "milestoneAB_dest_v2";
+
+  function loadJSON(key, fallback){
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function saveJSON(key, obj){
+    localStorage.setItem(key, JSON.stringify(obj));
+  }
+
+  // =========================
+  // DOM
+  // =========================
+  const templateJsonEl = document.getElementById("templateJson");
+  const templateStatusEl = document.getElementById("templateStatus");
+
+  const listingUrlEl = document.getElementById("listingUrl");
+  const unitAddressEl = document.getElementById("unitAddress");
+  const unitLatEl = document.getElementById("unitLat");
+  const unitLonEl = document.getElementById("unitLon");
+  const unitListEl = document.getElementById("unitList");
+
+  const destAddressEl = document.getElementById("destAddress");
+  const destLatEl = document.getElementById("destLat");
+  const destLonEl = document.getElementById("destLon");
+  const destStatusEl = document.getElementById("destStatus");
+
+  const bStatusEl = document.getElementById("bStatus");
+  const genStatusEl = document.getElementById("genStatus");
+  const outputEl = document.getElementById("outputJson");
+
+  // =========================
+  // Data
+  // =========================
+  let units = loadJSON(LS_UNITS, []);
+  let dest = loadJSON(LS_DEST, {
+    // Union Station Chicago (rough)
+    lat: 41.878642,
+    lon: -87.640511,
+    label: "Chicago Union Station (default)"
+  });
+
+  // =========================
+  // Helpers (no deep terms)
+  // =========================
+  function shortId(){
+    return Math.random().toString(36).slice(2, 8);
+  }
+
+  function setStatus(el, msg, kind="muted"){
+    el.textContent = msg;
+    el.className = kind;
+  }
+
+  function parseTemplate(){
+    const raw = templateJsonEl.value.trim();
+    if (!raw) throw new Error("模板 JSON 为空");
+    const obj = JSON.parse(raw);
+    if (!obj.decision_context?.tasks?.length) throw new Error("模板缺少 decision_context.tasks");
+    if (!obj.evidence_pack?.evidence) throw new Error("模板缺少 evidence_pack.evidence");
+    return obj;
+  }
+
+  function haversineMeters(lat1, lon1, lat2, lon2){
+    const R = 6371000;
+    const toRad = (d) => d * Math.PI / 180;
+    const dLat = toRad(lat2-lat1);
+    const dLon = toRad(lon2-lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  function round(n, digits=0){
+    const p = 10**digits;
+    return Math.round(n*p)/p;
+  }
+
+  function isNum(x){
+    return typeof x === "number" && Number.isFinite(x);
+  }
+
+  // Walk speed approx: 80m/min (about 3 mph)
+  function walkMinutesFromMeters(m){
+    return Math.max(0, Math.round(m / 80));
+  }
+
+  // Very simple commute estimate (hackathon):
+  // - walk to nearest transit (if known)
+  // - plus transit travel approx by distance to destination (km * 3 min) + buffer 10
+  function estimateCommuteMinutes(unitLat, unitLon, nearestTransitM){
+    const distM = haversineMeters(unitLat, unitLon, dest.lat, dest.lon);
+    const distKm = distM / 1000;
+    const walkMin = isNum(nearestTransitM) ? walkMinutesFromMeters(nearestTransitM) : 10;
+    const transitMin = Math.round(distKm * 3) + 10; // coarse
+    const total = walkMin + transitMin;
+    return Math.max(5, total);
+  }
+
+  // =========================
+  // Geocoding (Nominatim)
+  // =========================
+  async function geocodeAddress(q){
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, { headers: { "Accept": "application/json" }});
+    if (!res.ok) throw new Error(`Geocode failed: HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) throw new Error("Geocode no result");
+    return {
+      lat: Number(data[0].lat),
+      lon: Number(data[0].lon),
+      displayName: data[0].display_name || ""
+    };
+  }
+
+  // =========================
+  // Overpass (OSM)
+  // Use multiple endpoints in case one is slow.
+  // =========================
+  const OVERPASS_ENDPOINTS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.nchc.org.tw/api/interpreter"
+  ];
+
+  async function overpass(query){
+    let lastErr = null;
+    for (const endpoint of OVERPASS_ENDPOINTS){
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          body: "data=" + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+        const data = await res.json();
+        return { endpoint, data };
+      } catch (e){
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error("Overpass failed");
+  }
+
+  function elementCenter(el){
+    if (isNum(el.lat) && isNum(el.lon)) return { lat: el.lat, lon: el.lon };
+    if (el.center && isNum(el.center.lat) && isNum(el.center.lon)) return { lat: el.center.lat, lon: el.center.lon };
+    return null;
+  }
+
+  function uniqueElements(elements){
+    const seen = new Set();
+    const out = [];
+    for (const el of elements){
+      const key = `${el.type}:${el.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(el);
+    }
+    return out;
+  }
+
+  function overpassTurboLink(query){
+    // Overpass Turbo supports query in "Q" parameter; keep short-ish.
+    return "https://overpass-turbo.eu/?Q=" + encodeURIComponent(query);
+  }
+
+  // =========================
+  // Chicago Crime (Socrata)
+  // Dataset: Crimes - 2001 to Present (ijzp-q8t2)
+  // We only need last 12 months within 500m.
+  // =========================
+  function socrataCrimeUrl(lat, lon, radiusM, startISO){
+    // within_circle(location, lat, lon, radius)
+    const where = `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND date >= '${startISO}'`;
+    const base = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
+    const params = new URLSearchParams();
+    params.set("$select", "count(*) as cnt");
+    params.set("$where", where);
+    return base + "?" + params.toString();
+  }
+
+  async function fetchCrimeCount(lat, lon, radiusM=500){
+    const now = new Date();
+    const start = new Date(now.getTime() - 365*24*60*60*1000);
+    const startISO = start.toISOString(); // ok for Socrata
+    const url = socrataCrimeUrl(lat, lon, radiusM, startISO);
+    const res = await fetch(url, { headers: { "Accept": "application/json" }});
+    if (!res.ok) throw new Error(`Chicago crime HTTP ${res.status}`);
+    const data = await res.json();
+    const cnt = data?.[0]?.cnt;
+    const n = Number(cnt);
+    return { count: Number.isFinite(n) ? n : 0, url, startISO, radiusM };
+  }
+
+  function mapCrimeToNightWalkRisk(count){
+    // Simple, transparent mapping (hackathon). You can adjust later.
+    if (count <= 0) return 1;
+    if (count <= 5) return 2;
+    if (count <= 15) return 3;
+    if (count <= 30) return 4;
+    return 5;
+  }
+
+  // =========================
+  // Queries (OSM)
+  // =========================
+  function queryGrocery(lat, lon, radius=800){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radius},${lat},${lon})["shop"="supermarket"];
+  way(around:${radius},${lat},${lon})["shop"="supermarket"];
+  relation(around:${radius},${lat},${lon})["shop"="supermarket"];
+  node(around:${radius},${lat},${lon})["shop"="convenience"];
+  way(around:${radius},${lat},${lon})["shop"="convenience"];
+  relation(around:${radius},${lat},${lon})["shop"="convenience"];
+);
+out center;
+`.trim();
+  }
+
+  function queryExplore(lat, lon, radius=800){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radius},${lat},${lon})["amenity"="restaurant"];
+  way(around:${radius},${lat},${lon})["amenity"="restaurant"];
+  relation(around:${radius},${lat},${lon})["amenity"="restaurant"];
+
+  node(around:${radius},${lat},${lon})["leisure"="park"];
+  way(around:${radius},${lat},${lon})["leisure"="park"];
+  relation(around:${radius},${lat},${lon})["leisure"="park"];
+
+  node(around:${radius},${lat},${lon})["tourism"="museum"];
+  way(around:${radius},${lat},${lon})["tourism"="museum"];
+  relation(around:${radius},${lat},${lon})["tourism"="museum"];
+);
+out center;
+`.trim();
+  }
+
+  function queryTransit(lat, lon, radius=1200){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radius},${lat},${lon})["public_transport"="station"];
+  way(around:${radius},${lat},${lon})["public_transport"="station"];
+  relation(around:${radius},${lat},${lon})["public_transport"="station"];
+
+  node(around:${radius},${lat},${lon})["railway"="station"];
+  way(around:${radius},${lat},${lon})["railway"="station"];
+  relation(around:${radius},${lat},${lon})["railway"="station"];
+
+  node(around:${radius},${lat},${lon})["railway"="subway_entrance"];
+);
+out center;
+`.trim();
+  }
+
+  function queryParking(lat, lon, radius=500){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radius},${lat},${lon})["amenity"="parking"];
+  way(around:${radius},${lat},${lon})["amenity"="parking"];
+  relation(around:${radius},${lat},${lon})["amenity"="parking"];
+);
+out center;
+`.trim();
+  }
+
+  async function computeNearestAndCount(lat, lon, queryStr, radiusM){
+    const { endpoint, data } = await overpass(queryStr);
+    const elements = uniqueElements(data.elements || []);
+    const centers = elements.map(elementCenter).filter(Boolean);
+
+    let nearest = null;
+    for (const c of centers){
+      const d = haversineMeters(lat, lon, c.lat, c.lon);
+      if (nearest === null || d < nearest) nearest = d;
+    }
+
+    // count within radiusM (should already be, but keep consistent)
+    const count = centers.filter(c => haversineMeters(lat, lon, c.lat, c.lon) <= radiusM).length;
+    return { endpoint, nearest: nearest === null ? null : Math.round(nearest), count };
+  }
+
+  // =========================
+  // Evidence skeletons (Milestone A)
+  // =========================
+  function makeEvidenceSkeletonsForUnit(u){
+    const unitId = u.unitId;
+
+    const listing = {
+      id: `e_listing_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 1,
+      sourceMeta: { title: "Listing (Primary)", url: u.listingUrl },
+      facts: {
+        // Optional: you can add rent/pet facts later (manual or extractor).
+        // money.rent: ...
+        // policy.pets: ...
+      },
+      summary: "Primary listing evidence. (Milestone A) Facts can be filled later.",
+      viewMode: "cached_excerpts"
+    };
+
+    const transit = {
+      id: `e_transit_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 40,
+      sourceMeta: {
+        title: "Transit + Commute (OSM + heuristic)",
+        url: "internal://transit_heuristic"
+      },
+      facts: {
+        // Filled in Milestone B:
+        // time.commute_one_way, transport.nearest_transit_m
+      },
+      summary: "Transit stop distance + coarse commute estimate (Milestone B fills facts).",
+      viewMode: "cached_excerpts"
+    };
+
+    const crime = {
+      id: `e_crime_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 50,
+      sourceMeta: {
+        title: "Chicago Crime Aggregation (12mo, 500m)",
+        url: "internal://chicago_crime_query"
+      },
+      facts: {
+        // Filled in Milestone B:
+        // safety.crime_12mo_500m, safety.night_walk_risk
+      },
+      summary: "Crime count aggregation and simple risk mapping (Milestone B fills facts).",
+      viewMode: "cached_excerpts"
+    };
+
+    const grocery = {
+      id: `e_osm_grocery_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 60,
+      sourceMeta: {
+        title: "OSM POI: Grocery (800m)",
+        url: "internal://overpass_grocery"
+      },
+      facts: {
+        // convenience.nearest_grocery_m, convenience.grocery_count_800m
+      },
+      summary: "Derived from OpenStreetMap POIs (Milestone B fills facts).",
+      viewMode: "cached_excerpts"
+    };
+
+    const explore = {
+      id: `e_osm_explore_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 70,
+      sourceMeta: {
+        title: "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        url: "internal://overpass_explore"
+      },
+      facts: {
+        // explore.explore_count_800m
+      },
+      summary: "Derived from OpenStreetMap POIs (Milestone B fills facts).",
+      viewMode: "cached_excerpts"
+    };
+
+    const parking = {
+      id: `e_osm_parking_${unitId}`,
+      entityId: unitId,
+      entityType: "rental_unit",
+      priority: 80,
+      sourceMeta: {
+        title: "OSM POI: Parking (500m)",
+        url: "internal://overpass_parking"
+      },
+      facts: {
+        // transport.parking_count_500m
+      },
+      summary: "Parking availability proxy from OpenStreetMap POIs (Milestone B fills facts).",
+      viewMode: "cached_excerpts"
+    };
+
+    return [listing, transit, crime, grocery, explore, parking];
+  }
+
+  // =========================
+  // Rendering units
+  // =========================
+  function renderUnits(){
+    unitListEl.innerHTML = "";
+    if (!units.length){
+      unitListEl.innerHTML = `<p class="muted">还没有 unit。贴链接+地址（或坐标）后点 Add Unit。</p>`;
+      return;
+    }
+
+    for (let i=0; i<units.length; i++){
+      const u = units[i];
+      const div = document.createElement("div");
+      div.className = "unit-card";
+
+      const latStr = isNum(u.lat) ? String(u.lat) : "";
+      const lonStr = isNum(u.lon) ? String(u.lon) : "";
+
+      div.innerHTML = `
+        <div class="unit-top">
+          <div>
+            <span class="pill">${u.unitId}</span>
+            <div class="muted" style="max-width: 620px; overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">${u.listingUrl}</div>
+          </div>
+          <button data-action="remove" data-idx="${i}">Remove</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="grid2">
+          <input data-action="addr" data-idx="${i}" placeholder="地址（推荐）" value="${u.address || ""}"/>
+          <button data-action="geocode" data-idx="${i}" class="primary">Geocode This Unit</button>
+        </div>
+
+        <div class="grid2" style="margin-top:8px;">
+          <input data-action="lat" data-idx="${i}" placeholder="lat" value="${latStr}"/>
+          <input data-action="lon" data-idx="${i}" placeholder="lon" value="${lonStr}"/>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="small">
+          <strong>Milestone B 结果（若已填充）</strong>
+          <div class="muted" style="margin-top:4px;">
+            safety.crime_12mo_500m: <code>${u.metrics?.crimeCount ?? "—"}</code>,
+            safety.night_walk_risk: <code>${u.metrics?.nightRisk ?? "—"}</code><br/>
+            grocery.nearest_m: <code>${u.metrics?.nearestGroceryM ?? "—"}</code>,
+            grocery.count_800m: <code>${u.metrics?.groceryCount800m ?? "—"}</code><br/>
+            explore.count_800m: <code>${u.metrics?.exploreCount800m ?? "—"}</code><br/>
+            transit.nearest_m: <code>${u.metrics?.nearestTransitM ?? "—"}</code>,
+            parking.count_500m: <code>${u.metrics?.parkingCount500m ?? "—"}</code>,
+            commute_min: <code>${u.metrics?.commuteMin ?? "—"}</code>
+          </div>
+          <div class="muted" style="margin-top:4px;">Status: ${u.status || "ready"}</div>
+        </div>
+      `;
+
+      div.addEventListener("input", (e) => {
+        const target = e.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        const idx = Number(target.getAttribute("data-idx"));
+        const action = target.getAttribute("data-action");
+        if (!Number.isFinite(idx) || idx<0 || idx>=units.length) return;
+        if (!action) return;
+
+        if (action === "addr") units[idx].address = target.value;
+        if (action === "lat") units[idx].lat = target.value ? Number(target.value) : null;
+        if (action === "lon") units[idx].lon = target.value ? Number(target.value) : null;
+
+        saveJSON(LS_UNITS, units);
+      });
+
+      div.addEventListener("click", async (e) => {
+        const btn = e.target;
+        if (!(btn instanceof HTMLButtonElement)) return;
+        const idx = Number(btn.getAttribute("data-idx"));
+        const action = btn.getAttribute("data-action");
+        if (!Number.isFinite(idx) || idx<0 || idx>=units.length) return;
+
+        if (action === "remove"){
+          units.splice(idx, 1);
+          saveJSON(LS_UNITS, units);
+          renderUnits();
+          return;
+        }
+
+        if (action === "geocode"){
+          const addr = (units[idx].address || "").trim();
+          if (!addr){
+            alert("请先填写地址，然后再 Geocode。");
+            return;
+          }
+          try{
+            units[idx].status = "geocoding...";
+            saveJSON(LS_UNITS, units);
+            renderUnits();
+
+            const r = await geocodeAddress(addr);
+            units[idx].lat = r.lat;
+            units[idx].lon = r.lon;
+            units[idx].status = "geocode ok";
+            saveJSON(LS_UNITS, units);
+            renderUnits();
+          } catch(err){
+            units[idx].status = "geocode failed";
+            saveJSON(LS_UNITS, units);
+            renderUnits();
+            alert("Geocode 失败：" + (err?.message || String(err)));
+          }
+        }
+      });
+
+      unitListEl.appendChild(div);
+    }
+  }
+
+  // =========================
+  // Template status
+  // =========================
+  function updateTemplateStatus(){
+    try{
+      parseTemplate();
+      setStatus(templateStatusEl, "模板 JSON 看起来有效。", "muted ok");
+    } catch(e){
+      setStatus(templateStatusEl, "模板 JSON 无法解析：" + e.message, "muted danger");
+    }
+  }
+  templateJsonEl.addEventListener("input", updateTemplateStatus);
+
+  // =========================
+  // Destination init
+  // =========================
+  function loadDestToUI(){
+    destLatEl.value = String(dest.lat ?? "");
+    destLonEl.value = String(dest.lon ?? "");
+    destAddressEl.value = dest.label && dest.label.includes("default") ? "" : (dest.label || "");
+    setStatus(destStatusEl, `当前目的地：${dest.label} (${dest.lat}, ${dest.lon})`, "muted");
+  }
+
+  document.getElementById("useUnion").addEventListener("click", () => {
+    dest = { lat: 41.878642, lon: -87.640511, label: "Chicago Union Station (default)" };
+    saveJSON(LS_DEST, dest);
+    loadDestToUI();
+  });
+
+  document.getElementById("geocodeDest").addEventListener("click", async () => {
+    const addr = destAddressEl.value.trim();
+    if (!addr){
+      // allow manual lat/lon input
+      const lat = Number(destLatEl.value);
+      const lon = Number(destLonEl.value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)){
+        alert("请输入目的地地址，或直接填入 lat/lon。");
+        return;
+      }
+      dest = { lat, lon, label: "Manual destination" };
+      saveJSON(LS_DEST, dest);
+      loadDestToUI();
+      return;
+    }
+    try{
+      setStatus(destStatusEl, "Geocoding destination...", "muted");
+      const r = await geocodeAddress(addr);
+      dest = { lat: r.lat, lon: r.lon, label: addr };
+      saveJSON(LS_DEST, dest);
+      loadDestToUI();
+      setStatus(destStatusEl, `Geocode OK：${r.displayName}`, "muted ok");
+    } catch(e){
+      setStatus(destStatusEl, "Geocode 失败：" + e.message, "muted danger");
+    }
+  });
+
+  // =========================
+  // Add / clear units
+  // =========================
+  document.getElementById("addUnit").addEventListener("click", () => {
+    const listingUrl = listingUrlEl.value.trim();
+    if (!listingUrl){
+      alert("Listing URL 必填。");
+      return;
+    }
+    const unitId = `unit_${shortId()}`;
+    const address = unitAddressEl.value.trim();
+    const lat = unitLatEl.value.trim() ? Number(unitLatEl.value.trim()) : null;
+    const lon = unitLonEl.value.trim() ? Number(unitLonEl.value.trim()) : null;
+
+    units.unshift({
+      unitId,
+      listingUrl,
+      address: address || "",
+      lat: Number.isFinite(lat) ? lat : null,
+      lon: Number.isFinite(lon) ? lon : null,
+      metrics: null,
+      status: "ready"
+    });
+
+    saveJSON(LS_UNITS, units);
+    listingUrlEl.value = "";
+    unitAddressEl.value = "";
+    unitLatEl.value = "";
+    unitLonEl.value = "";
+    renderUnits();
+  });
+
+  document.getElementById("clearUnits").addEventListener("click", () => {
+    if (!confirm("确定清空所有 units？")) return;
+    units = [];
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+  });
+
+  // =========================
+  // Milestone B: Auto-fill metrics
+  // =========================
+  async function fillOneUnit(u){
+    if (!isNum(u.lat) || !isNum(u.lon)){
+      if (u.address && u.address.trim()){
+        u.status = "geocoding...";
+        saveJSON(LS_UNITS, units);
+        renderUnits();
+        const r = await geocodeAddress(u.address.trim());
+        u.lat = r.lat;
+        u.lon = r.lon;
+      } else {
+        throw new Error(`Unit ${u.unitId} missing lat/lon and address`);
+      }
+    }
+
+    const lat = u.lat;
+    const lon = u.lon;
+
+    // 1) Safety: Chicago crime
+    u.status = "crime...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const crime = await fetchCrimeCount(lat, lon, 500);
+    const nightRisk = mapCrimeToNightWalkRisk(crime.count);
+
+    // 2) Grocery
+    u.status = "grocery (OSM)...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const qGro = queryGrocery(lat, lon, 800);
+    const gro = await computeNearestAndCount(lat, lon, qGro, 800);
+
+    // 3) Explore
+    u.status = "explore (OSM)...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const qExp = queryExplore(lat, lon, 800);
+    const exp = await computeNearestAndCount(lat, lon, qExp, 800);
+
+    // 4) Transit
+    u.status = "transit (OSM)...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const qTr = queryTransit(lat, lon, 1200);
+    const tr = await computeNearestAndCount(lat, lon, qTr, 1200);
+
+    // 5) Parking
+    u.status = "parking (OSM)...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const qPk = queryParking(lat, lon, 500);
+    const pk = await computeNearestAndCount(lat, lon, qPk, 500);
+
+    // 6) Commute estimate
+    const commuteMin = estimateCommuteMinutes(lat, lon, tr.nearest);
+
+    // Save metrics
+    u.metrics = {
+      // safety
+      crimeCount: crime.count,
+      nightRisk,
+      crimeEvidenceUrl: crime.url,
+
+      // grocery
+      nearestGroceryM: gro.nearest,
+      groceryCount800m: gro.count,
+      groceryQuery: qGro,
+      groceryQueryLink: overpassTurboLink(qGro),
+      groceryEndpoint: gro.endpoint,
+
+      // explore
+      exploreCount800m: exp.count,
+      exploreQuery: qExp,
+      exploreQueryLink: overpassTurboLink(qExp),
+      exploreEndpoint: exp.endpoint,
+
+      // transit
+      nearestTransitM: tr.nearest,
+      transitQuery: qTr,
+      transitQueryLink: overpassTurboLink(qTr),
+      transitEndpoint: tr.endpoint,
+
+      // parking
+      parkingCount500m: pk.count,
+      parkingQuery: qPk,
+      parkingQueryLink: overpassTurboLink(qPk),
+      parkingEndpoint: pk.endpoint,
+
+      // commute
+      commuteMin,
+      commuteDest: { lat: dest.lat, lon: dest.lon, label: dest.label }
+    };
+
+    u.status = "B ok";
+  }
+
+  document.getElementById("autoFillB").addEventListener("click", async () => {
+    if (!units.length){
+      alert("请先添加至少一个 unit。");
+      return;
+    }
+
+    setStatus(bStatusEl, "开始 Milestone B：逐个 unit 计算四类指标...", "muted");
+    try{
+      // sequential to reduce rate-limit risk
+      for (let i=0; i<units.length; i++){
+        setStatus(bStatusEl, `处理中 ${i+1}/${units.length}：${units[i].unitId}`, "muted");
+        await fillOneUnit(units[i]);
+        saveJSON(LS_UNITS, units);
+        renderUnits();
+      }
+      setStatus(bStatusEl, "Milestone B 完成：已填充所有 unit 的 safety/grocery/explore/transport+parking/commute。", "muted ok");
+    } catch(e){
+      setStatus(bStatusEl, "Milestone B 失败：" + (e?.message || String(e)), "muted danger");
+    }
+  });
+
+  // =========================
+  // Generate user message (A + B)
+  // =========================
+  function buildEvidenceForAllUnits(){
+    const out = [];
+    for (const u of units){
+      const skels = makeEvidenceSkeletonsForUnit(u);
+
+      // If Milestone B has metrics, fill facts + sourceMeta.url for the skeletons
+      if (u.metrics){
+        for (const ev of skels){
+          if (ev.id === `e_crime_${u.unitId}`){
+            ev.facts["safety.crime_12mo_500m"] = u.metrics.crimeCount;
+            ev.facts["safety.night_walk_risk"] = u.metrics.nightRisk;
+            ev.sourceMeta.url = u.metrics.crimeEvidenceUrl || ev.sourceMeta.url;
+          }
+          if (ev.id === `e_osm_grocery_${u.unitId}`){
+            if (isNum(u.metrics.nearestGroceryM)) ev.facts["convenience.nearest_grocery_m"] = u.metrics.nearestGroceryM;
+            ev.facts["convenience.grocery_count_800m"] = u.metrics.groceryCount800m;
+            ev.sourceMeta.url = u.metrics.groceryQueryLink || ev.sourceMeta.url;
+          }
+          if (ev.id === `e_osm_explore_${u.unitId}`){
+            ev.facts["explore.explore_count_800m"] = u.metrics.exploreCount800m;
+            ev.sourceMeta.url = u.metrics.exploreQueryLink || ev.sourceMeta.url;
+          }
+          if (ev.id === `e_osm_parking_${u.unitId}`){
+            ev.facts["transport.parking_count_500m"] = u.metrics.parkingCount500m;
+            ev.sourceMeta.url = u.metrics.parkingQueryLink || ev.sourceMeta.url;
+          }
+          if (ev.id === `e_transit_${u.unitId}`){
+            if (isNum(u.metrics.nearestTransitM)) ev.facts["transport.nearest_transit_m"] = u.metrics.nearestTransitM;
+            ev.facts["time.commute_one_way"] = u.metrics.commuteMin;
+            // Provide an explanatory URL for traceability
+            ev.sourceMeta.url = u.metrics.transitQueryLink || ev.sourceMeta.url;
+            ev.summary = `Nearest transit derived from OSM. Commute estimate uses destination=${u.metrics.commuteDest.label}.`;
+          }
+        }
+      }
+
+      out.push(...skels);
+    }
+    return out;
+  }
+
+  document.getElementById("generate").addEventListener("click", () => {
+    try{
+      const template = parseTemplate();
+      if (!units.length) throw new Error("还没有 units，请先 Add Unit。");
+
+      // Update candidateEntityIds
+      const task = template.decision_context.tasks[0];
+      task.candidateEntityIds = units.map(u => u.unitId);
+
+
+
+
+      // 0) Add input-twin evidences so user_twin evidenceRefIds are not dangling
+const inputTwinEvidences = [
+  {
+    id: "e_budget_from_input_twin",
+    entityId: "input_twin",
+    entityType: "user_twin",
+    priority: 5,
+    sourceMeta: { title: "User input: budget", url: "internal://user_input" },
+    facts: {
+      money: {
+        // keep as scalar keys for simplicity
+      }
+    },
+    summary: "User-provided budget threshold from input twin.",
+    viewMode: "input"
+  },
+  {
+    id: "e_commute_from_input_twin",
+    entityId: "input_twin",
+    entityType: "user_twin",
+    priority: 5,
+    sourceMeta: { title: "User input: commute preference", url: "internal://user_input" },
+    facts: {},
+    summary: "User-provided commute threshold from input twin.",
+    viewMode: "input"
+  },
+  {
+    id: "e_pref_from_input_twin",
+    entityId: "input_twin",
+    entityType: "user_twin",
+    priority: 5,
+    sourceMeta: { title: "User input: preference weights", url: "internal://user_input" },
+    facts: {},
+    summary: "User-provided preference weights from input twin.",
+    viewMode: "input"
+  }
+];
+
+// Fill facts from current template user_twin values (no hardcode)
+const uv = template.user_twin?.userValues || {};
+if (uv["money.budget_monthly_max"]?.value != null) {
+  inputTwinEvidences[0].facts["money.budget_monthly_max"] = uv["money.budget_monthly_max"].value;
+}
+if (uv["time.commute_one_way_max"]?.value != null) {
+  inputTwinEvidences[1].facts["time.commute_one_way_max"] = uv["time.commute_one_way_max"].value;
+}
+if (uv["preference.quiet_weight"]?.value != null) {
+  inputTwinEvidences[2].facts["preference.quiet_weight"] = uv["preference.quiet_weight"].value;
+}
+if (uv["preference.explore_weight"]?.value != null) {
+  inputTwinEvidences[2].facts["preference.explore_weight"] = uv["preference.explore_weight"].value;
+}
+
+// 1) Per-unit evidences (listing + transit + crime + grocery + explore + parking)
+const perUnitEvidences = buildEvidenceForAllUnits();
+
+// 2) Final evidence pack = input-twin evidences + per-unit evidences
+template.evidence_pack.evidence = [...inputTwinEvidences, ...perUnitEvidences];
+
+
+
+
+
+
+      const out = JSON.stringify(template, null, 2);
+      outputEl.value = out;
+      setStatus(genStatusEl, `已生成 user message：${units.length} 个 unit，${template.evidence_pack.evidence.length} 条 evidence。下一步粘到 AI Studio 编译。`, "muted ok");
+    } catch(e){
+      setStatus(genStatusEl, "生成失败：" + e.message, "muted danger");
+    }
+  });
+
+  document.getElementById("copyOut").addEventListener("click", async () => {
+    const text = outputEl.value.trim();
+    if (!text){ alert("还没有输出，请先 Generate user message"); return; }
+    await navigator.clipboard.writeText(text);
+    setStatus(genStatusEl, "已复制输出 JSON 到剪贴板。", "muted ok");
+  });
+
+  document.getElementById("download").addEventListener("click", () => {
+    const text = outputEl.value.trim();
+    if (!text){ alert("还没有输出，请先 Generate user message"); return; }
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "user.message.generated.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // =========================
+  // Load stub
+  // =========================
+  document.getElementById("loadStub").addEventListener("click", () => {
+    templateJsonEl.value = JSON.stringify({
+      metric_catalog: { id: "stub", metrics: {} },
+      user_twin: { catalogId: "stub", userValues: {}, constraints: [], triggers: [], unknown: [] },
+      decision_context: { tasks: [{ taskAreaId: "ta_primary", taskType: "choose_rental", label: "生活模拟", layout: {x:0,y:0}, requiredTokenKeys: [], candidateEntityType: "rental_unit", candidateEntityIds: [] }] },
+      evidence_pack: { evidence: [] }
+    }, null, 2);
+    updateTemplateStatus();
+  });
+
+  // =========================
+  // Init UI
+  // =========================
+  updateTemplateStatus();
+  loadDestToUI();
+  renderUnits();
+})();
+</script>
+</body>
+</html>
