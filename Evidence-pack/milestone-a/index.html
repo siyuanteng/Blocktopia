@@ -49,6 +49,13 @@
         </p>
         <textarea id="templateJson" placeholder="在这里粘贴 user message 模板 JSON..."></textarea>
         <p id="templateStatus" class="muted"></p>
+
+        <div class="row">
+          <button id="btnExportProject">Export Project JSON</button>
+          <button id="btnImportProject">Import Project JSON</button>
+          <input id="fileImportProject" type="file" accept="application/json" style="display:none" />
+        </div>
+        <p class="muted">Project JSON = Template JSON + Destination + Units（方便跨设备/版本管理）。</p>
       </div>
 
       <div class="card">
@@ -137,8 +144,9 @@
   // =========================
   // Storage
   // =========================
-  const LS_UNITS = "milestoneAB_units_v2";
-  const LS_DEST  = "milestoneAB_dest_v2";
+  const LS_UNITS    = "milestoneAB_units_v2";
+  const LS_DEST     = "milestoneAB_dest_v2";
+  const LS_TEMPLATE = "milestoneAB_template_v2";
 
   function loadJSON(key, fallback){
     try {
@@ -155,6 +163,9 @@
   // =========================
   const templateJsonEl = document.getElementById("templateJson");
   const templateStatusEl = document.getElementById("templateStatus");
+  const btnExportProjectEl = document.getElementById("btnExportProject");
+  const btnImportProjectEl = document.getElementById("btnImportProject");
+  const fileImportProjectEl = document.getElementById("fileImportProject");
 
   const listingUrlEl = document.getElementById("listingUrl");
   const unitAddressEl = document.getElementById("unitAddress");
@@ -170,6 +181,15 @@
   const bStatusEl = document.getElementById("bStatus");
   const genStatusEl = document.getElementById("genStatus");
   const outputEl = document.getElementById("outputJson");
+
+  // Restore last template (optional)
+  const savedTemplate = localStorage.getItem(LS_TEMPLATE);
+  if (savedTemplate && !templateJsonEl.value.trim()) {
+    templateJsonEl.value = savedTemplate;
+  }
+  templateJsonEl.addEventListener("input", () => {
+    localStorage.setItem(LS_TEMPLATE, templateJsonEl.value);
+  });
 
   // =========================
   // Data
@@ -201,6 +221,29 @@
     if (!obj.decision_context?.tasks?.length) throw new Error("模板缺少 decision_context.tasks");
     if (!obj.evidence_pack?.evidence) throw new Error("模板缺少 evidence_pack.evidence");
     return obj;
+  }
+
+  // Back-compat: older saved units might have metrics without commuteDest.
+  // This caused "Cannot read properties of undefined (reading 'label')" when
+  // generating summaries. Normalize once on load and after imports.
+  function normalizeUnits(){
+    let changed = false;
+    for (const u of units){
+      if (!u || !u.metrics || typeof u.metrics !== 'object') continue;
+      const cd = u.metrics.commuteDest;
+      if (!cd){
+        u.metrics.commuteDest = dest;
+        changed = true;
+      } else if (typeof cd === 'string'){
+        // If someone stored a string, wrap into the expected object.
+        u.metrics.commuteDest = { label: cd, lat: dest.lat, lon: dest.lon };
+        changed = true;
+      } else if (typeof cd === 'object' && !cd.label && dest?.label){
+        cd.label = dest.label;
+        changed = true;
+      }
+    }
+    if (changed) saveJSON(LS_UNITS, units);
   }
 
   function haversineMeters(lat1, lon1, lat2, lon2){
@@ -239,19 +282,73 @@
   }
 
   // =========================
-  // Geocoding (Nominatim)
+  // Geocoding (OSM-based; with fallbacks)
+  // Note: listing URL itself cannot be geocoded; please provide an address.
   // =========================
   async function geocodeAddress(q){
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { headers: { "Accept": "application/json" }});
-    if (!res.ok) throw new Error(`Geocode failed: HTTP ${res.status}`);
-    const data = await res.json();
-    if (!Array.isArray(data) || data.length === 0) throw new Error("Geocode no result");
-    return {
-      lat: Number(data[0].lat),
-      lon: Number(data[0].lon),
-      displayName: data[0].display_name || ""
-    };
+    const raw = (q || "").trim();
+    if (!raw) throw new Error("Geocode: empty address");
+
+    // Heuristic: if user only types a building name, add city context to reduce null results
+    let query = raw;
+    const low = raw.toLowerCase();
+    const hasCity = low.includes("chicago");
+    const hasState = /\b(il|illinois)\b/.test(low);
+    if (!hasCity && !hasState && raw.length < 40){
+      query = raw + ", Chicago, IL";
+    }
+
+    const providers = [
+      async () => {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { "Accept": "application/json" }});
+        if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) throw new Error("Nominatim no result");
+        return {
+          lat: Number(data[0].lat),
+          lon: Number(data[0].lon),
+          displayName: data[0].display_name || ""
+        };
+      },
+      async () => {
+        const url = `https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { "Accept": "application/json" }});
+        if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+        const data = await res.json();
+        const f = data && data.features && data.features[0];
+        if (!f || !f.geometry || !Array.isArray(f.geometry.coordinates)) throw new Error("Photon no result");
+        const coords = f.geometry.coordinates;
+        const label = (f.properties && (f.properties.label || f.properties.name)) || "";
+        return {
+          lat: Number(coords[1]),
+          lon: Number(coords[0]),
+          displayName: label
+        };
+      },
+      async () => {
+        const url = `https://geocode.maps.co/search?q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { "Accept": "application/json" }});
+        if (!res.ok) throw new Error(`maps.co HTTP ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) throw new Error("maps.co no result");
+        return {
+          lat: Number(data[0].lat),
+          lon: Number(data[0].lon),
+          displayName: data[0].display_name || ""
+        };
+      }
+    ];
+
+    let lastErr = null;
+    for (const fn of providers){
+      try {
+        return await fn();
+      } catch (e){
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error("Geocode failed");
   }
 
   // =========================
@@ -322,16 +419,32 @@
   }
 
   async function fetchCrimeCount(lat, lon, radiusM=500){
-    const now = new Date();
-    const start = new Date(now.getTime() - 365*24*60*60*1000);
-    const startISO = start.toISOString(); // ok for Socrata
-    const url = socrataCrimeUrl(lat, lon, radiusM, startISO);
-    const res = await fetch(url, { headers: { "Accept": "application/json" }});
-    if (!res.ok) throw new Error(`Chicago crime HTTP ${res.status}`);
-    const data = await res.json();
-    const cnt = data?.[0]?.cnt;
-    const n = Number(cnt);
-    return { count: Number.isFinite(n) ? n : 0, url, startISO, radiusM };
+    // Chicago Data Portal (Socrata) crime dataset.
+    // NOTE: Use $limit=1 (some Socrata endpoints reject $limit=0).
+    if(!Number.isFinite(lat) || !Number.isFinite(lon)){
+      throw new Error("Crime query requires valid numeric lat/lon.");
+    }
+    const base = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
+
+    const start = new Date(Date.now() - 365*24*3600*1000);
+    start.setUTCHours(0,0,0,0);
+    const startISO = start.toISOString().slice(0,19);
+
+    const params = new URLSearchParams({
+      "$select": "count(*) as cnt",
+      "$where": `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND date >= '${startISO}'`,
+      "$limit": "1"
+    });
+
+    const url = `${base}?${params.toString()}`;
+    const data = await fetchJson(url);
+
+    const raw = data && data[0] ? (data[0].cnt ?? data[0].count ?? data[0].count_1) : 0;
+    const count = Number(raw);
+    if(Number.isNaN(count)){
+      throw new Error("Crime query returned non-numeric count.");
+    }
+    return { count, url, startISO, radiusM };
   }
 
   function mapCrimeToNightWalkRisk(count){
@@ -341,6 +454,11 @@
     if (count <= 15) return 3;
     if (count <= 30) return 4;
     return 5;
+  }
+
+  // Backwards-compat alias used elsewhere in the file
+  function mapCrimeCountToNightRisk(count){
+    return mapCrimeToNightWalkRisk(count);
   }
 
   // =========================
@@ -428,6 +546,60 @@ out center;
   }
 
   // =========================
+  // Milestone B fetch helpers (wrappers)
+  // These keep the UI simple: each helper returns {count, nearestDistM, link}.
+  // =========================
+  async function fetchTransitHeuristic(lat, lon, radiusM=1200){
+    const q = queryTransit(lat, lon, radiusM);
+    const r = await computeNearestAndCount(lat, lon, q, radiusM);
+    return {
+      nearestDistM: r.nearest,
+      nearest: r.nearest, // alias used by fillOneUnit
+      count: r.count,
+      endpoint: r.endpoint,
+      link: overpassTurboLink(r.endpoint, q)
+    };
+  }
+
+  async function fetchOSMCounts(lat, lon, radiusM, kindOrValues, _keysIgnored=null){
+    // Backwards compatible: callers may pass a string kind ("grocery"/"explore"/"parking")
+    // OR an array of tag values like ["supermarket", "convenience"] (we infer kind).
+    let kind = kindOrValues;
+    if (Array.isArray(kindOrValues)){
+      const vals = kindOrValues.map(v => String(v).toLowerCase());
+      if (vals.some(v => ["supermarket","convenience","greengrocer","grocery","market"].includes(v))) kind = "grocery";
+      else if (vals.includes("parking")) kind = "parking";
+      else kind = "explore"; // default bucket
+    }
+
+    let q;
+    if (kind === "grocery") q = queryGrocery(lat, lon, radiusM);
+    else if (kind === "explore") q = queryExplore(lat, lon, radiusM);
+    else if (kind === "parking") q = queryParking(lat, lon, radiusM);
+    else throw new Error("Unknown OSM kind: " + kind);
+
+    const r = await computeNearestAndCount(lat, lon, q, radiusM);
+    return {
+      nearestDistM: r.nearest,
+      count: r.count,
+      endpoint: r.endpoint,
+      link: overpassTurboLink(r.endpoint, q)
+    };
+  }
+
+  async function fetchChicagoCrime(lat, lon, radiusM = 500){
+    const count = await fetchCrimeCount12mo500m(lat, lon, radiusM);
+    // Return the same API URL shape we use internally (best-effort) for transparency.
+    const base = 'https://data.cityofchicago.org/resource/ijzp-q8t2.json';
+    const start = new Date(Date.now() - 365 * 24 * 3600 * 1000);
+    start.setUTCHours(0,0,0,0);
+    const startISO = start.toISOString().slice(0,19);
+    const where = `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND date >= '${startISO}'`;
+    const url = base + '?$select=count(1) as c&$where=' + encodeURIComponent(where);
+    return { count, link: url };
+  }
+
+  // =========================
   // Evidence skeletons (Milestone A)
   // =========================
   function makeEvidenceSkeletonsForUnit(u){
@@ -457,10 +629,7 @@ out center;
         title: "Transit + Commute (OSM + heuristic)",
         url: "internal://transit_heuristic"
       },
-      facts: {
-        // Filled in Milestone B:
-        // time.commute_one_way, transport.nearest_transit_m
-      },
+      facts: { data_missing: ["time.commute_one_way", "transport.nearest_transit_m"] },
       summary: "Transit stop distance + coarse commute estimate (Milestone B fills facts).",
       viewMode: "cached_excerpts"
     };
@@ -474,10 +643,7 @@ out center;
         title: "Chicago Crime Aggregation (12mo, 500m)",
         url: "internal://chicago_crime_query"
       },
-      facts: {
-        // Filled in Milestone B:
-        // safety.crime_12mo_500m, safety.night_walk_risk
-      },
+      facts: { data_missing: ["safety.crime_12mo_500m", "safety.night_walk_risk"] },
       summary: "Crime count aggregation and simple risk mapping (Milestone B fills facts).",
       viewMode: "cached_excerpts"
     };
@@ -491,9 +657,7 @@ out center;
         title: "OSM POI: Grocery (800m)",
         url: "internal://overpass_grocery"
       },
-      facts: {
-        // convenience.nearest_grocery_m, convenience.grocery_count_800m
-      },
+      facts: { data_missing: ["convenience.nearest_grocery_m", "convenience.grocery_count_800m"] },
       summary: "Derived from OpenStreetMap POIs (Milestone B fills facts).",
       viewMode: "cached_excerpts"
     };
@@ -507,9 +671,7 @@ out center;
         title: "OSM POI: Explore (restaurants+parks+museums, 800m)",
         url: "internal://overpass_explore"
       },
-      facts: {
-        // explore.explore_count_800m
-      },
+      facts: { data_missing: ["explore.explore_count_800m"] },
       summary: "Derived from OpenStreetMap POIs (Milestone B fills facts).",
       viewMode: "cached_excerpts"
     };
@@ -523,9 +685,7 @@ out center;
         title: "OSM POI: Parking (500m)",
         url: "internal://overpass_parking"
       },
-      facts: {
-        // transport.parking_count_500m
-      },
+      facts: { data_missing: ["transport.parking_count_500m"] },
       summary: "Parking availability proxy from OpenStreetMap POIs (Milestone B fills facts).",
       viewMode: "cached_excerpts"
     };
@@ -670,6 +830,8 @@ out center;
     destLonEl.value = String(dest.lon ?? "");
     destAddressEl.value = dest.label && dest.label.includes("default") ? "" : (dest.label || "");
     setStatus(destStatusEl, `当前目的地：${dest.label} (${dest.lat}, ${dest.lon})`, "muted");
+    // Ensure older saved units don't crash generate step (missing commuteDest).
+    normalizeUnits();
   }
 
   document.getElementById("useUnion").addEventListener("click", () => {
@@ -744,105 +906,111 @@ out center;
     renderUnits();
   });
 
+  // Project import/export
+  btnExportProjectEl.addEventListener("click", () => {
+    try {
+      exportProject();
+    } catch(e){
+      alert("Export failed: " + (e && e.message ? e.message : String(e)));
+    }
+  });
+  btnImportProjectEl.addEventListener("click", () => {
+    fileImportProjectEl.value = "";
+    fileImportProjectEl.click();
+  });
+  fileImportProjectEl.addEventListener("change", async (evt) => {
+    const file = evt && evt.target && evt.target.files && evt.target.files[0];
+    if (!file) return;
+    try {
+      await importProjectFromFile(file);
+    } catch(e){
+      alert("Import failed: " + (e && e.message ? e.message : String(e)));
+    }
+  });
+
   // =========================
   // Milestone B: Auto-fill metrics
   // =========================
   async function fillOneUnit(u){
-    if (!isNum(u.lat) || !isNum(u.lon)){
+    u.status = "B running";
+    const errors = [];
+    const record = (tag, err) => errors.push(`${tag}: ${err?.message || String(err)}`);
+
+    // --- Ensure unit location (lat/lon) ---
+    if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon)){
       if (u.address && u.address.trim()){
-        u.status = "geocoding...";
-        saveJSON(LS_UNITS, units);
-        renderUnits();
-        const r = await geocodeAddress(u.address.trim());
-        u.lat = r.lat;
-        u.lon = r.lon;
+        try{
+          const geo = await geocodeNominatim(u.address.trim());
+          if (geo){ u.lat = geo.lat; u.lon = geo.lon; }
+        } catch(e){
+          record("geocode_unit", e);
+        }
       } else {
-        throw new Error(`Unit ${u.unitId} missing lat/lon and address`);
+        record("unit_location", "Missing unit address/lat/lon. Please provide a street address.");
       }
     }
 
-    const lat = u.lat;
-    const lon = u.lon;
+    if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon)){
+      u.autofillErrors = errors;
+      u.status = "B need address";
+      return;
+    }
 
-    // 1) Safety: Chicago crime
-    u.status = "crime...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const crime = await fetchCrimeCount(lat, lon, 500);
-    const nightRisk = mapCrimeToNightWalkRisk(crime.count);
+    const lat = u.lat, lon = u.lon;
 
-    // 2) Grocery
-    u.status = "grocery (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qGro = queryGrocery(lat, lon, 800);
-    const gro = await computeNearestAndCount(lat, lon, qGro, 800);
+    // --- Fetch each signal independently (never let one failure abort the unit) ---
+    let crime = null, grocery = null, explore = null, parking = null, tr = null;
 
-    // 3) Explore
-    u.status = "explore (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qExp = queryExplore(lat, lon, 800);
-    const exp = await computeNearestAndCount(lat, lon, qExp, 800);
+    try{ crime = await fetchCrimeCount(lat, lon); } catch(e){ record("crime", e); }
+    try{ grocery = await fetchOSMCounts(lat, lon, 800, ["supermarket","convenience"], ["shop"]); } catch(e){ record("grocery", e); }
+    try{ explore = await fetchOSMCounts(lat, lon, 800, ["restaurant"], ["amenity"], ["park"], ["leisure"], ["museum"], ["tourism"]); } catch(e){ record("explore", e); }
+    try{ parking = await fetchOSMCounts(lat, lon, 500, ["parking"], ["amenity"]); } catch(e){ record("parking", e); }
+    try{ tr = await fetchTransitHeuristic(lat, lon, 1200); } catch(e){ record("transit", e); }
 
-    // 4) Transit
-    u.status = "transit (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qTr = queryTransit(lat, lon, 1200);
-    const tr = await computeNearestAndCount(lat, lon, qTr, 1200);
+    const crimeCount = crime ? crime.count : null;
+    const nightRisk = crimeCount == null ? null : mapCrimeCountToNightRisk(crimeCount);
 
-    // 5) Parking
-    u.status = "parking (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qPk = queryParking(lat, lon, 500);
-    const pk = await computeNearestAndCount(lat, lon, qPk, 500);
+    // Commute is heuristic; requires transit result.
+    let commuteMins = null;
+    if (tr && tr.nearest != null){
+      try{ commuteMins = estimateCommuteMinutes(lat, lon, tr.nearest); } catch(e){ record("commute", e); }
+    } else {
+      record("commute", "Transit nearest distance missing; commute estimate skipped.");
+    }
 
-    // 6) Commute estimate
-    const commuteMin = estimateCommuteMinutes(lat, lon, tr.nearest);
-
-    // Save metrics
     u.metrics = {
-      // safety
-      crimeCount: crime.count,
-      nightRisk,
-      crimeEvidenceUrl: crime.url,
+      // Keep both names for backwards-compat in UI + evidence builder
+      commuteOneWayMins: commuteMins,
+      commuteMin: commuteMins,
+      commuteDest: dest,
 
-      // grocery
-      nearestGroceryM: gro.nearest,
-      groceryCount800m: gro.count,
-      groceryQuery: qGro,
-      groceryQueryLink: overpassTurboLink(qGro),
-      groceryEndpoint: gro.endpoint,
+      nearestTransitM: tr?.nearestDistM ?? null,
+      groceryClosestM: grocery?.nearestDistM ?? null,
+      groceryCount800m: grocery?.count ?? null,
+      exploreCount800m: explore?.count ?? null,
+      parkingCount500m: parking?.count ?? null,
 
-      // explore
-      exploreCount800m: exp.count,
-      exploreQuery: qExp,
-      exploreQueryLink: overpassTurboLink(qExp),
-      exploreEndpoint: exp.endpoint,
+      crimeCount12mo500m: crimeCount,
+      nightWalkRisk: nightRisk,
 
-      // transit
-      nearestTransitM: tr.nearest,
-      transitQuery: qTr,
-      transitQueryLink: overpassTurboLink(qTr),
-      transitEndpoint: tr.endpoint,
+      // aliases used by the evidence builder (legacy field names)
+      nearestGroceryM: grocery?.nearestDistM ?? null,
+      crimeCount: crimeCount,
+      nightRisk: nightRisk,
 
-      // parking
-      parkingCount500m: pk.count,
-      parkingQuery: qPk,
-      parkingQueryLink: overpassTurboLink(qPk),
-      parkingEndpoint: pk.endpoint,
-
-      // commute
-      commuteMin,
-      commuteDest: { lat: dest.lat, lon: dest.lon, label: dest.label }
+      // optional query links for transparency/debug
+      transitQueryLink: tr?.link,
+      crimeQueryLink: crime?.link,
+      overpassGroceryLink: grocery?.link,
+      overpassExploreLink: explore?.link,
+      overpassParkingLink: parking?.link,
     };
 
-    u.status = "B ok";
+    u.autofillErrors = errors;
+    u.status = errors.length ? "B partial" : "B ok";
   }
 
-  document.getElementById("autoFillB").addEventListener("click", async () => {
+document.getElementById("autoFillB").addEventListener("click", async () => {
     if (!units.length){
       alert("请先添加至少一个 unit。");
       return;
@@ -897,7 +1065,10 @@ out center;
             ev.facts["time.commute_one_way"] = u.metrics.commuteMin;
             // Provide an explanatory URL for traceability
             ev.sourceMeta.url = u.metrics.transitQueryLink || ev.sourceMeta.url;
-            ev.summary = `Nearest transit derived from OSM. Commute estimate uses destination=${u.metrics.commuteDest.label}.`;
+            const destLabel = (u.metrics && u.metrics.commuteDest && typeof u.metrics.commuteDest === 'object' && u.metrics.commuteDest.label)
+              ? u.metrics.commuteDest.label
+              : (dest && dest.label ? dest.label : 'destination');
+            ev.summary = `Nearest transit derived from OSM. Commute estimate uses destination=${destLabel}.`;
           }
         }
       }
@@ -905,6 +1076,76 @@ out center;
       out.push(...skels);
     }
     return out;
+  }
+
+  // =========================
+  // Project import / export
+  // =========================
+  function downloadTextFile(filename, text, mime="application/json"){
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportProject(){
+    // Everything needed to reproduce Milestone A/B state.
+    const project = {
+      version: "milestoneAB.project.v1",
+      savedAt: new Date().toISOString(),
+      templateJson: templateJsonEl.value || "",
+      destination: dest,
+      units
+    };
+    const name = `project_${new Date().toISOString().slice(0,10)}.json`;
+    downloadTextFile(name, JSON.stringify(project, null, 2));
+  }
+
+  async function importProjectFromFile(file){
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object") throw new Error("Invalid project JSON");
+
+    // Template
+    if (typeof data.templateJson === "string"){
+      templateJsonEl.value = data.templateJson;
+      localStorage.setItem(LS_TEMPLATE, templateJsonEl.value);
+    }
+
+    // Destination
+    if (data.destination && typeof data.destination === "object"){
+      dest = {
+        label: String(data.destination.label || dest.label),
+        address: String(data.destination.address || dest.address),
+        lat: Number(data.destination.lat || dest.lat),
+        lon: Number(data.destination.lon || dest.lon)
+      };
+      saveJSON(LS_DEST, dest);
+      renderDest();
+    }
+
+    // Units
+    if (Array.isArray(data.units)){
+      units = data.units.map((u, i) => ({
+        unitId: String(u.unitId || `unit_import_${i}`),
+        listingUrl: String(u.listingUrl || ""),
+        address: String(u.address || ""),
+        lat: u.lat === null || u.lat === undefined || u.lat === "" ? null : Number(u.lat),
+        lon: u.lon === null || u.lon === undefined || u.lon === "" ? null : Number(u.lon),
+        status: String(u.status || "imported")
+      }));
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+    }
+
+    validateTemplate();
+    templateStatusEl.textContent = "Project imported.";
+    templateStatusEl.className = "muted ok";
   }
 
   document.getElementById("generate").addEventListener("click", () => {
