@@ -1,37 +1,89 @@
 {
-  "version": "mapping.spec.v1",
-  "description": "Map input twin (extractor output) into world compiler template user_twin. Minimal, reusable. Align keys to metric_catalog.",
-  "rules": [
+  "schemaVersion": "mapping_spec.v4",
+  "defaults": {
+    "metricWeight": 1
+  },
+  "needs_confirmation": {
+    "keyMap": {
+      "time.commute.destination_address": "time.commute.destination_address",
+      "commute_destination": "time.commute.destination_address",
+      "commute_destination_address": "time.commute.destination_address"
+    }
+  },
+  "mappings": [
     {
-      "destJsonPath": "user_twin.constraints",
-      "append": {
-        "key": "money.total_monthly_cost",
+      "from": {
+        "section": "core_facts",
+        "key": "budget_monthly"
+      },
+      "to": {
+        "category": "metrics",
+        "key": "money.budget_monthly_min",
         "kind": "threshold",
-        "valueFrom": { "key": "budget_monthly", "field": "valueObj" },
-        "valueType": "object",
-        "valueUnit": "usd_per_month",
-        "scope": "case:case_01_housing_min",
-        "stability": "candidate",
-        "confidenceFrom": { "key": "budget_monthly", "field": "confidence" },
-        "evidenceRefIdsFrom": { "key": "budget_monthly", "field": "evidenceRefIds" },
-        "sourceCaseIds": ["case_01_housing_min"],
-        "lastObservedAtFrom": { "key": "budget_monthly", "field": "lastObservedAt" }
+        "valueFrom": "valueObj.range.min",
+        "valueField": "num",
+        "valueType": "number",
+        "valueUnit": "usd_per_month"
       }
     },
     {
-      "destJsonPath": "user_twin.constraints",
-      "append": {
-        "key": "time.commute_one_way",
+      "from": {
+        "section": "core_facts",
+        "key": "budget_monthly"
+      },
+      "to": {
+        "category": "metrics",
+        "key": "money.budget_monthly_max",
         "kind": "threshold",
-        "valueFrom": { "key": "max_commute_time", "field": "valueObj" },
+        "valueFrom": "valueObj.range.max",
+        "valueField": "num",
         "valueType": "number",
-        "valueUnit": "minutes",
-        "scope": "case:case_01_housing_min",
-        "stability": "candidate",
-        "confidenceFrom": { "key": "max_commute_time", "field": "confidence" },
-        "evidenceRefIdsFrom": { "key": "max_commute_time", "field": "evidenceRefIds" },
-        "sourceCaseIds": ["case_01_housing_min"],
-        "lastObservedAtFrom": { "key": "max_commute_time", "field": "lastObservedAt" }
+        "valueUnit": "usd_per_month"
+      }
+    },
+    {
+      "from": {
+        "section": "core_facts",
+        "key": "max_commute_time"
+      },
+      "to": {
+        "category": "metrics",
+        "key": "time.commute_one_way_max",
+        "kind": "threshold",
+        "valueFrom": "valueObj.num",
+        "valueField": "num",
+        "valueType": "number",
+        "valueUnit": "minutes"
+      }
+    },
+    {
+      "from": {
+        "section": "preferences",
+        "key": "safety_standard"
+      },
+      "to": {
+        "category": "metrics",
+        "key": "location.safety_benchmark",
+        "kind": "note",
+        "valueFrom": "valueObj.str",
+        "valueField": "str",
+        "valueType": "string",
+        "valueUnit": "benchmark"
+      }
+    },
+    {
+      "from": {
+        "section": "preferences",
+        "key": "scenic_view"
+      },
+      "to": {
+        "category": "metrics",
+        "key": "unit.view_preference",
+        "kind": "note",
+        "valueFrom": "valueObj.str",
+        "valueField": "str",
+        "valueType": "string",
+        "valueUnit": "descriptive"
       }
     }
   ]

@@ -77,40 +77,145 @@
         "tokenType": "lever",
         "unit": "count",
         "meterKey": "convenience"
+      },
+      "money.budget_monthly_min": {
+        "label": "money.budget_monthly_min",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "usd_per_month"
+      },
+      "money.budget_monthly_max": {
+        "label": "money.budget_monthly_max",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "usd_per_month"
+      },
+      "time.commute_one_way_max": {
+        "label": "time.commute_one_way_max",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "minutes"
+      },
+      "location.safety_benchmark": {
+        "label": "location.safety_benchmark",
+        "kind": "string",
+        "tokenType": "user_input",
+        "unit": "benchmark"
+      },
+      "unit.view_preference": {
+        "label": "unit.view_preference",
+        "kind": "string",
+        "tokenType": "user_input",
+        "unit": "descriptive"
+      },
+      "time.commute.destination_address": {
+        "label": "time.commute.destination_address",
+        "kind": "string",
+        "tokenType": "user_input",
+        "unit": "unitless"
+      },
+      "money.rent": {
+        "label": "money.rent",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "usd_per_month"
+      },
+      "money.pet_rent_monthly": {
+        "label": "money.pet_rent_monthly",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "usd_per_month"
+      },
+      "money.pet_fee_one_time": {
+        "label": "money.pet_fee_one_time",
+        "kind": "number",
+        "tokenType": "user_input",
+        "unit": "usd"
       }
     }
   },
   "user_twin": {
-    "schemaVersion": "runtime_user_twin.v1",
-    "caseId": "case_01_housing_min",
-    "taskType": "unknown_task_type",
-    "metrics": [],
-    "constraints": [],
-    "triggers": [],
-    "needs_confirmation": [
+    "catalogId": "catalog_choose_rental_v2",
+    "userValues": {
+      "money.budget_monthly_min": {
+        "value": 1800,
+        "unit": "usd_per_month",
+        "confidence": 1,
+        "evidenceRefIds": [
+          "ue_002"
+        ]
+      },
+      "money.budget_monthly_max": {
+        "value": 2700,
+        "unit": "usd_per_month",
+        "confidence": 1,
+        "evidenceRefIds": [
+          "ue_002"
+        ]
+      },
+      "time.commute_one_way_max": {
+        "value": 45,
+        "unit": "minutes",
+        "confidence": 1,
+        "evidenceRefIds": [
+          "ue_002"
+        ]
+      },
+      "location.safety_benchmark": {
+        "value": "Lakeshore East",
+        "unit": "benchmark",
+        "confidence": 0.9,
+        "evidenceRefIds": [
+          "ue_001"
+        ]
+      },
+      "unit.view_preference": {
+        "value": "wide open view",
+        "unit": "descriptive",
+        "confidence": 0.9,
+        "evidenceRefIds": [
+          "ue_001"
+        ]
+      }
+    },
+    "constraints": [
+      {
+        "id": "c_budget",
+        "metric": "money.total_monthly_cost",
+        "op": "<=",
+        "valueFrom": "money.budget_monthly_max",
+        "hard": true
+      },
+      {
+        "id": "c_commute",
+        "metric": "time.commute_one_way",
+        "op": "<=",
+        "valueFrom": "time.commute_one_way_max",
+        "hard": true
+      }
+    ],
+    "triggers": [
+      {
+        "id": "t_cost_over_budget",
+        "metric": "money.total_monthly_cost",
+        "op": ">",
+        "valueFrom": "money.budget_monthly_max",
+        "effect": {
+          "type": "risk_event",
+          "meterDelta": {
+            "stress": 2,
+            "money": -2
+          }
+        }
+      }
+    ],
+    "unknown": [
       {
         "key": "time.commute.destination_address",
-        "question": "您通勤的目的地（工作或学校地址）在哪里？",
         "reason": "为了确保租房地点到您通勤目标的单程时间不超过 45 分钟，我需要知道您的目的地坐标。",
         "evidenceRefIds": [
           "ue_002"
         ]
-      }
-    ],
-    "evidence_index": [
-      {
-        "id": "ue_001",
-        "type": "text",
-        "source": "user_chat",
-        "timestamp": "2026-01-18T10:12:00-06:00",
-        "content": "我租房最重要的是安全性要和 Lakeshore East 差不多，其次是视野要开阔。"
-      },
-      {
-        "id": "ue_002",
-        "type": "form_field",
-        "source": "onboarding_form",
-        "timestamp": "2026-01-18T10:15:00-06:00",
-        "content": "预算：1800-2700 美元每月；通勤单程不超过 45 分钟。"
       }
     ]
   },
@@ -156,13 +261,15 @@
         "priority": 1,
         "sourceMeta": {
           "title": "Listing (Primary)",
-          "url": "https://REPLACE_WITH_LISTING_URL"
+          "url": ""
         },
         "facts": {
           "money.rent": 3000,
           "money.pet_rent_monthly": 50,
           "money.pet_fee_one_time": 0,
-          "policy.pets": "allowed"
+          "policy.pets": "allowed",
+          "money.total_monthly_cost": 3050,
+          "score.overall_fit": -21
         },
         "summary": "Primary listing evidence. Replace URL and facts with extracted values from the listing or screenshots.",
         "viewMode": "cached_excerpts"
@@ -174,7 +281,7 @@
         "priority": 40,
         "sourceMeta": {
           "title": "Transit + Commute Estimate (GTFS/heuristic)",
-          "url": "https://REPLACE_WITH_TRANSIT_SOURCE_OR_INTERNAL_QUERY"
+          "url": ""
         },
         "facts": {
           "time.commute_one_way": 60,
@@ -190,7 +297,7 @@
         "priority": 50,
         "sourceMeta": {
           "title": "Chicago Crime Aggregation (last 12 months, 500m)",
-          "url": "https://REPLACE_WITH_CHICAGO_DATA_PORTAL_QUERY_OR_SAVED_REPORT"
+          "url": ""
         },
         "facts": {
           "safety.crime_12mo_500m": 12,
@@ -206,7 +313,7 @@
         "priority": 60,
         "sourceMeta": {
           "title": "OSM POI: Grocery",
-          "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT"
+          "url": ""
         },
         "facts": {
           "convenience.nearest_grocery_m": 380,
@@ -222,7 +329,7 @@
         "priority": 70,
         "sourceMeta": {
           "title": "OSM POI: Explore (restaurants + parks + museums)",
-          "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT"
+          "url": ""
         },
         "facts": {
           "explore.explore_count_800m": 35
@@ -237,12 +344,38 @@
         "priority": 80,
         "sourceMeta": {
           "title": "OSM POI: Parking",
-          "url": "https://REPLACE_WITH_OVERPASS_QUERY_OR_SAVED_RESULT"
+          "url": ""
         },
         "facts": {
           "transport.parking_count_500m": 4
         },
         "summary": "Parking availability proxy based on nearby parking POIs (hackathon simplification).",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "ue_001",
+        "entityId": "user_profile",
+        "entityType": "user_profile",
+        "priority": 0,
+        "sourceMeta": {
+          "title": "user_chat",
+          "url": ""
+        },
+        "facts": {},
+        "summary": "我租房最重要的是安全性要和 Lakeshore East 差不多，其次是视野要开阔。",
+        "viewMode": "cached_excerpts"
+      },
+      {
+        "id": "ue_002",
+        "entityId": "user_profile",
+        "entityType": "user_profile",
+        "priority": 0,
+        "sourceMeta": {
+          "title": "onboarding_form",
+          "url": ""
+        },
+        "facts": {},
+        "summary": "预算：1800-2700 美元每月；通勤单程不超过 45 分钟。",
         "viewMode": "cached_excerpts"
       }
     ]
@@ -265,105 +398,5 @@
         "policy.pets"
       ]
     }
-  },
-  "input_twin": {
-    "schemaVersion": "1.0.0",
-    "core_facts": [
-      {
-        "key": "budget_monthly",
-        "valueObj": {
-          "range": {
-            "min": 1800,
-            "max": 2700
-          }
-        },
-        "valueType": "object",
-        "valueUnit": "USD",
-        "confidence": 1,
-        "evidenceRefIds": [
-          "ue_002"
-        ],
-        "lastObservedAt": "2026-01-18T16:15:00.000Z"
-      },
-      {
-        "key": "max_commute_time",
-        "valueObj": {
-          "num": 45
-        },
-        "valueType": "number",
-        "valueUnit": "minutes",
-        "confidence": 1,
-        "evidenceRefIds": [
-          "ue_002"
-        ],
-        "lastObservedAt": "2026-01-18T16:15:00.000Z"
-      }
-    ],
-    "preferences": [
-      {
-        "key": "safety_standard",
-        "kind": "threshold",
-        "valueObj": {
-          "str": "Lakeshore East"
-        },
-        "valueType": "string",
-        "valueUnit": "location_benchmark",
-        "scope": "case:case_01_housing_min",
-        "stability": "stable",
-        "confidence": 0.9,
-        "evidenceRefIds": [
-          "ue_001"
-        ],
-        "sourceCaseIds": [
-          "case_01_housing_min"
-        ],
-        "lastObservedAt": "2026-01-18T16:12:00.000Z"
-      },
-      {
-        "key": "scenic_view",
-        "kind": "note",
-        "valueObj": {
-          "str": "wide open view"
-        },
-        "valueType": "string",
-        "valueUnit": "qualitative",
-        "scope": "case:case_01_housing_min",
-        "stability": "stable",
-        "confidence": 0.9,
-        "evidenceRefIds": [
-          "ue_001"
-        ],
-        "sourceCaseIds": [
-          "case_01_housing_min"
-        ],
-        "lastObservedAt": "2026-01-18T16:12:00.000Z"
-      }
-    ],
-    "needs_confirmation": [
-      {
-        "key": "time.commute.destination_address",
-        "question": "您通勤的目的地（工作或学校地址）在哪里？",
-        "reason": "为了确保租房地点到您通勤目标的单程时间不超过 45 分钟，我需要知道您的目的地坐标。",
-        "evidenceRefIds": [
-          "ue_002"
-        ]
-      }
-    ],
-    "evidence_index": [
-      {
-        "id": "ue_001",
-        "type": "text",
-        "source": "user_chat",
-        "timestamp": "2026-01-18T10:12:00-06:00",
-        "content": "我租房最重要的是安全性要和 Lakeshore East 差不多，其次是视野要开阔。"
-      },
-      {
-        "id": "ue_002",
-        "type": "form_field",
-        "source": "onboarding_form",
-        "timestamp": "2026-01-18T10:15:00-06:00",
-        "content": "预算：1800-2700 美元每月；通勤单程不超过 45 分钟。"
-      }
-    ]
   }
 }
