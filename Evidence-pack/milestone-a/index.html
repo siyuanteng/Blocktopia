@@ -33,7 +33,16 @@
     .small { font-size: 12px; }
     .hr { height: 1px; background: #eee; margin: 10px 0; }
     code { background: #f6f6f6; padding: 0 4px; border-radius: 6px; }
-  </style>
+  
+details { margin-top: 10px; }
+details > summary { cursor: pointer; font-weight: 600; }
+table.mini { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+table.mini th, table.mini td { border-top: 1px solid #eee; padding: 6px 6px; vertical-align: top; }
+table.mini th { text-align: left; color: #444; font-weight: 600; }
+.signal { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.signal span { background: #f6f6f6; border: 1px solid #eee; padding: 4px 8px; border-radius: 999px; font-size: 12px; }
+
+</style>
 </head>
 <body>
   <h1>Milestone A + B：多 Unit 建档 + 证据空壳 + 自动补齐四类指标</h1>
@@ -152,6 +161,65 @@
       return raw ? JSON.parse(raw) : fallback;
     } catch { return fallback; }
   }
+
+function saveUnits() {
+  saveJSON(LS_UNITS, units);
+}
+
+function removeUnitAtIndex(idx) {
+  if (!Number.isFinite(idx) || idx < 0 || idx >= units.length) return;
+  units.splice(idx, 1);
+  saveUnits();
+  renderUnits();
+}
+
+async function geocodeUnitAtIndex(idx) {
+  if (!Number.isFinite(idx) || idx < 0 || idx >= units.length) return;
+  const u = units[idx];
+  const q = (u.address || u.unitId || "").trim();
+  if (!q) return;
+
+  setStatus(`Geocoding unit: ${u.unitId || q} ...`, "info");
+  u.status = "geocoding...";
+  saveUnits();
+  renderUnits();
+
+  try {
+    const geo = await geocodeAddress(q);
+    u.lat = geo.lat;
+    u.lon = geo.lon;
+    u.geoStatus = "ok";
+    u.status = "geocoded";
+    saveUnits();
+    renderUnits();
+    setStatus(`Geocode OK: ${geo.display_name}`, "ok");
+  } catch (err) {
+    u.geoStatus = "error";
+    u.status = "geocode_error";
+    saveUnits();
+    renderUnits();
+    setStatus(`Geocode failed: ${err?.message || String(err)}`, "error");
+  }
+}
+
+async function handleUnitListActionClick(ev) {
+  const btn = ev.target.closest("button[data-action]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.idx);
+  const action = btn.dataset.action;
+
+  if (action === "remove_unit") {
+    ev.preventDefault();
+    removeUnitAtIndex(idx);
+    return;
+  }
+  if (action === "geocode_unit") {
+    ev.preventDefault();
+    await geocodeUnitAtIndex(idx);
+    return;
+  }
+}
+
   function saveJSON(key, obj){
     localStorage.setItem(key, JSON.stringify(obj));
   }
@@ -167,6 +235,7 @@
   const unitLatEl = document.getElementById("unitLat");
   const unitLonEl = document.getElementById("unitLon");
   const unitListEl = document.getElementById("unitList");
+  unitListEl.addEventListener("click", handleUnitListActionClick);
 
   const destAddressEl = document.getElementById("destAddress");
   const destLatEl = document.getElementById("destLat");
@@ -217,6 +286,35 @@
     const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
     return 2 * R * Math.asin(Math.sqrt(a));
   }
+
+  // Format number to 3 decimals (used for lat/lon display)
+  const fmt3 = (n) => (n === null || n === undefined || Number.isNaN(Number(n))) ? "—" : Number(n).toFixed(3);
+
+  // Get destination lat/lon for commute. Prefer explicit UI values; otherwise fall back to saved dest.
+  function getDest(){
+    // 1) Prefer UI values if present
+    try {
+      const latUI = Number(destLatEl?.value);
+      const lonUI = Number(destLonEl?.value);
+      if (Number.isFinite(latUI) && Number.isFinite(lonUI)) {
+        const label = (destAddressEl?.value || "").trim() || (dest?.label || "Destination");
+        const d = { lat: latUI, lon: lonUI, label };
+        // keep in sync with global state
+        dest = d;
+        saveJSON(LS_DEST, d);
+        return d;
+      }
+    } catch (_) {
+      // ignore
+    }
+
+    // 2) Then the saved/in-memory destination
+    if (dest && Number.isFinite(dest.lat) && Number.isFinite(dest.lon)) return dest;
+
+    // 3) Final fallback: Chicago Union Station (approx)
+    return { lat: 41.878642, lon: -87.640511, label: "Chicago Union Station (default)" };
+  }
+
 
   function round(n, digits=0){
     const p = 10**digits;
@@ -357,6 +455,7 @@ async function geocodeAddress(q){
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.nchc.org.tw/api/interpreter"
   ];
+const CHICAGO_CRIME_ENDPOINT = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
 
   async function overpass(query){
     let lastErr = null;
@@ -401,13 +500,135 @@ async function geocodeAddress(q){
   }
 
   // =========================
+  // Overpass query templates + labeling
+  function addressFromTags(tags){
+    return osmAddress(tags || {});
+  }
+
+  function groceryCategoryLabel(tags){
+    const shop = tags.shop;
+    const amenity = tags.amenity;
+    if (shop === "supermarket") return "Supermarket";
+    if (shop === "convenience") return "Convenience";
+    if (shop === "grocery") return "Grocery";
+    if (shop === "greengrocer") return "Produce";
+    if (shop === "deli") return "Deli";
+    if (amenity === "pharmacy") return "Pharmacy";
+    return shop || amenity || "Grocery";
+  }
+
+  function exploreCategoryLabel(tags){
+    const amenity = tags.amenity;
+    const leisure = tags.leisure;
+    const tourism = tags.tourism;
+    if (amenity === "restaurant") return "Restaurant";
+    if (amenity === "cafe") return "Cafe";
+    if (amenity === "bar") return "Bar";
+    if (amenity === "pub") return "Pub";
+    if (amenity === "fast_food") return "Fast Food";
+    if (leisure === "park") return "Park";
+    if (tourism === "museum") return "Museum";
+    if (tourism === "attraction") return "Attraction";
+    return amenity || leisure || tourism || "Explore";
+  }
+
+  function transitCategoryLabel(tags){
+    if (tags.station) return `Station:${tags.station}`;
+    if (tags.railway === "station") return "Rail Station";
+    if (tags.railway === "subway_entrance") return "Subway Entrance";
+    if (tags.public_transport === "station") return "Transit Station";
+    if (tags.public_transport === "stop_position") return "Stop";
+    if (tags.highway === "bus_stop") return "Bus Stop";
+    return tags.railway || tags.public_transport || tags.highway || "Transit";
+  }
+
+  function parkingCategoryLabel(tags){
+    if (tags.amenity === "parking") return "Parking";
+    if (tags.parking) return `Parking:${tags.parking}`;
+    return tags.amenity || tags.parking || "Parking";
+  }
+
+  function queryGrocery(lat, lon, radiusM=800){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radiusM},${lat},${lon})[shop~"^(supermarket|convenience|grocery|greengrocer|deli)$"];
+  way(around:${radiusM},${lat},${lon})[shop~"^(supermarket|convenience|grocery|greengrocer|deli)$"];
+  relation(around:${radiusM},${lat},${lon})[shop~"^(supermarket|convenience|grocery|greengrocer|deli)$"];
+
+  node(around:${radiusM},${lat},${lon})[amenity=pharmacy];
+  way(around:${radiusM},${lat},${lon})[amenity=pharmacy];
+  relation(around:${radiusM},${lat},${lon})[amenity=pharmacy];
+);
+out center tags;`.trim();
+  }
+
+  function queryExplore(lat, lon, radiusM=800){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radiusM},${lat},${lon})[amenity~"^(restaurant|cafe|bar|pub|fast_food)$"];
+  way(around:${radiusM},${lat},${lon})[amenity~"^(restaurant|cafe|bar|pub|fast_food)$"];
+  relation(around:${radiusM},${lat},${lon})[amenity~"^(restaurant|cafe|bar|pub|fast_food)$"];
+
+  node(around:${radiusM},${lat},${lon})[leisure=park];
+  way(around:${radiusM},${lat},${lon})[leisure=park];
+  relation(around:${radiusM},${lat},${lon})[leisure=park];
+
+  node(around:${radiusM},${lat},${lon})[tourism~"^(museum|attraction)$"];
+  way(around:${radiusM},${lat},${lon})[tourism~"^(museum|attraction)$"];
+  relation(around:${radiusM},${lat},${lon})[tourism~"^(museum|attraction)$"];
+);
+out center tags;`.trim();
+  }
+
+  function queryTransit(lat, lon, radiusM=1200){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radiusM},${lat},${lon})[railway=station];
+  way(around:${radiusM},${lat},${lon})[railway=station];
+  relation(around:${radiusM},${lat},${lon})[railway=station];
+
+  node(around:${radiusM},${lat},${lon})[public_transport=station];
+  way(around:${radiusM},${lat},${lon})[public_transport=station];
+  relation(around:${radiusM},${lat},${lon})[public_transport=station];
+
+  node(around:${radiusM},${lat},${lon})[railway=subway_entrance];
+  node(around:${radiusM},${lat},${lon})[highway=bus_stop];
+);
+out center tags;`.trim();
+  }
+
+  function queryParking(lat, lon, radiusM=500){
+    return `
+[out:json][timeout:25];
+(
+  node(around:${radiusM},${lat},${lon})[amenity=parking];
+  way(around:${radiusM},${lat},${lon})[amenity=parking];
+  relation(around:${radiusM},${lat},${lon})[amenity=parking];
+);
+out center tags;`.trim();
+  }
+
+  function crimeCountToRisk(count){
+    if(!isNum(count)) return null;
+    if(count <= 50) return 1;
+    if(count <= 150) return 2;
+    if(count <= 300) return 3;
+    if(count <= 500) return 4;
+    return 5;
+  }
+
+
+  // =========================
   // Chicago Crime (Socrata)
   // Dataset: Crimes - 2001 to Present (ijzp-q8t2)
   // We only need last 12 months within 500m.
   // =========================
   function socrataCrimeUrl(lat, lon, radiusM, startISO){
     // within_circle(location, lat, lon, radius)
-    const where = `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND date >= '${startISO}'`;
+    const where = `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND \`date\` >= '${startISO}'`;
     const base = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
     const params = new URLSearchParams();
     params.set("$select", "count(*) as cnt");
@@ -415,36 +636,55 @@ async function geocodeAddress(q){
     return base + "?" + params.toString();
   }
 
-async function fetchCrimeCount(lat, lon, radiusM = 500) {
-  // Chicago Open Data (Socrata) — Crimes: 2001 to Present (ijzp-q8t2)
-  // Returns incident count within radiusM meters over the last 12 months.
-  if (!isNum(lat) || !isNum(lon)) throw new Error("Invalid lat/lon for crime query.");
 
-  const start = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
-  const startISO = start.toISOString(); // keep Z timezone — Socrata parses this reliably
+async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365) {
+  const start = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-  const latF = Number(lat).toFixed(6);
-  const lonF = Number(lon).toFixed(6);
-  const r = Math.max(1, Math.round(radiusM));
+  // Socrata / SoQL timestamp parsing can be finicky across deployments.
+  // Try a small set of commonly-accepted timestamp literal formats.
+  const isoZ = start.toISOString();                   // 2025-01-21T12:34:56.789Z
+  const isoNoZ = isoZ.replace(/Z$/, "");              // 2025-01-21T12:34:56.789
+  const isoZNoMs = isoZ.replace(/\.\d{3}Z$/, "Z");  // 2025-01-21T12:34:56Z
+  const isoNoZNoMs = isoNoZ.replace(/\.\d{3}$/, ""); // 2025-01-21T12:34:56
 
-  const where = `within_circle(location, ${latF}, ${lonF}, ${r}) AND date >= '${startISO}'`;
-  const params = new URLSearchParams({
-    "$select": "count(1) as c",
-    "$where": where
-  });
+  const candidates = [isoZ, isoNoZ, isoZNoMs, isoNoZNoMs];
 
-  const url = `https://data.cityofchicago.org/resource/ijzp-q8t2.json?${params.toString()}`;
-  const res = await fetch(url, { headers: { "Accept": "application/json" } });
+  let lastErr = null;
 
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`Chicago crime HTTP ${res.status}${txt ? ": " + txt.slice(0, 200) : ""}`);
+  for (const startISO of candidates) {
+    const where = `within_circle(location, ${lat}, ${lon}, ${radiusM}) AND \`date\` >= '${startISO}'`;
+    const params = new URLSearchParams({
+      "$select": "count(1) as c",
+      "$where": where
+    });
+
+    const url = `${CHICAGO_CRIME_ENDPOINT}?${params.toString()}`;
+
+    try {
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      const txt = await res.text();
+
+      if (!res.ok) {
+        if (res.status === 400 && /type-mismatch|query\.soql/i.test(txt)) {
+          lastErr = new Error(txt);
+          continue; // try the next timestamp literal format
+        }
+        throw new Error(`HTTP ${res.status}: ${txt}`);
+      }
+
+      const data = JSON.parse(txt);
+      const count = Number(data?.[0]?.c ?? 0);
+      return { count, startISOUsed: startISO, where, url };
+    } catch (err) {
+      lastErr = err;
+      if (String(err).match(/type-mismatch|query\.soql/i)) continue;
+      throw err;
+    }
   }
 
-  const rows = await res.json();
-  const c = rows && rows[0] && rows[0].c != null ? Number(rows[0].c) : 0;
-  return Number.isFinite(c) ? c : 0;
+  throw lastErr || new Error("Crime query failed (unknown error)");
 }
+
 
 
 function osmLabel(tags){
@@ -478,6 +718,31 @@ function osmCategory(tags){
   );
 }
 
+function groceryCategoryLabel(tags) {
+  const shop = tags.shop;
+  if (shop === "supermarket") return "Supermarket";
+  if (shop === "convenience") return "Convenience";
+  if (shop === "grocery") return "Grocery";
+  if (shop === "deli") return "Deli";
+  if (tags.amenity === "pharmacy") return "Pharmacy";
+  if (shop) return shop;
+  if (tags.amenity) return tags.amenity;
+  return "Other";
+}
+function exploreCategoryLabel(tags) {
+  const amenity = tags.amenity;
+  if (amenity === "restaurant") return "Restaurant";
+  if (amenity === "bar") return "Bar";
+  if (amenity === "cafe") return "Cafe";
+  if (tags.leisure === "park") return "Park";
+  if (tags.tourism === "museum") return "Museum";
+  if (tags.tourism === "attraction") return "Attraction";
+  if (tags.tourism) return tags.tourism;
+  if (amenity) return amenity;
+  if (tags.leisure) return tags.leisure;
+  return "Other";
+}
+
 function osmAddress(tags){
   if(!tags) return "";
   const hn = tags["addr:housenumber"] || "";
@@ -490,34 +755,84 @@ function osmAddress(tags){
   return [line1, line2].filter(Boolean).join(", ").trim();
 }
 
-async function computeNearestAndCount(lat, lon, queryStr, radiusM, listLimit=12){
-  const { endpoint, data } = await overpass(queryStr);
-  const elements = uniqueElements(data.elements || []);
+async function computeNearestAndCount(lat, lon, queryStr, radiusM, opts = 12){
+  // Back-compat: 5th arg can be a number (topN) or an options object.
+  let topN = 12;
+  let categoryLabeler = (tags) => {
+    const raw = osmCategory(tags);
+    return raw ? String(raw) : "Other";
+  };
 
-  const list = [];
-  for (const el of elements){
-    const c = elementCenter(el);
-    if(!c) continue;
-    const d = haversineMeters(lat, lon, c.lat, c.lon);
+  if (typeof opts === "number") {
+    topN = opts;
+  } else if (opts && typeof opts === "object") {
+    if (typeof opts.topN === "number") topN = opts.topN;
+    if (typeof opts.categoryLabeler === "function") categoryLabeler = opts.categoryLabeler;
+  }
+
+  const { endpoint, data } = await overpass(queryStr);
+  const elements = (data && Array.isArray(data.elements)) ? data.elements : [];
+
+  const entries = [];
+  for (const el of elements) {
     const tags = el.tags || {};
-    list.push({
-      name: osmLabel(tags) || "(unnamed)",
-      kind: osmCategory(tags) || "",
-      address: osmAddress(tags) || "",
-      distM: Math.round(d),
-      lat: c.lat,
-      lon: c.lon
+    // Support node + way/rel with center
+    let elLat = el.lat, elLon = el.lon;
+    if ((el.type === "way" || el.type === "relation") && el.center) {
+      elLat = el.center.lat; elLon = el.center.lon;
+    }
+    if (typeof elLat !== "number" || typeof elLon !== "number") continue;
+
+    const distM = haversineMeters(lat, lon, elLat, elLon);
+    if (distM > radiusM) continue;
+
+    const name = tags.name || tags.brand || tags.operator || "(unnamed)";
+    const address = addressFromTags(tags);
+    const rawCategory = osmCategory(tags);
+    const categoryLabel = categoryLabeler(tags);
+
+    entries.push({
+      id: `${el.type}/${el.id}`,
+      name,
+      address,
+      category: rawCategory ? String(rawCategory) : null,
+      categoryLabel,
+      lat: elLat,
+      lon: elLon,
+      distM,
+      walkMin: Math.max(1, Math.round(distM / 80)),
+      tags
     });
   }
-  list.sort((a,b)=>a.distM-b.distM);
 
-  const nearest = list.length ? list[0].distM : null;
-  const nearestName = list.length ? list[0].name : "";
+  entries.sort((a, b) => a.distM - b.distM);
 
-  // count within radiusM (queries should already be, but keep consistent)
-  const count = list.filter(x => x.distM <= radiusM).length;
+  const listTop = entries.slice(0, topN);
 
-  return { endpoint, nearest, nearestName, count: elements.length, list: list.slice(0, listLimit), turbo: overpassTurboLink(endpoint, queryStr) };
+  const coverage = {};
+  for (const e of entries) {
+    const k = e.categoryLabel || "Other";
+    coverage[k] = (coverage[k] || 0) + 1;
+  }
+  const coverageSummary = Object.entries(coverage)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k}:${v}`)
+    .join(", ");
+
+  const nearest = entries.length ? entries[0].distM : null;
+  const nearestName = entries.length ? entries[0].name : null;
+
+  return {
+    endpoint,
+    nearest,
+    nearestName,
+    count: entries.length,
+    list: listTop,
+    listTop,
+    coverage,
+    coverageSummary,
+    turbo: overpassTurboLink(queryStr)
+  };
 }
 
   // =========================
@@ -651,162 +966,140 @@ function renderPoiDetails(title, list){
   return `<details class="poi"><summary>${escapeHtml(title)} (Top ${top.length})</summary><div class="poi-list">${items}</div></details>`;
 }
 
-  function renderUnits() {
+  function renderUnits(){
   unitListEl.innerHTML = "";
-
-  if (!unitListEl.__bound) {
-    unitListEl.__bound = true;
-
-    unitListEl.addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-action]");
-      if (!btn) return;
-
-      const unitEl = btn.closest(".unit");
-      if (!unitEl) return;
-
-      const idx = Number(unitEl.dataset.idx);
-      if (!Number.isFinite(idx) || !units[idx]) return;
-
-      const action = btn.dataset.action;
-
-      if (action === "remove") {
-        units.splice(idx, 1);
-        saveJSON(LS_UNITS, units);
-        renderUnits();
-        return;
-      }
-
-      if (action === "geocode") {
-        const addrInput = unitEl.querySelector('input[data-field="address"]');
-        const addr = (addrInput?.value || units[idx].address || "").trim();
-        const url = (units[idx].listingUrl || "").trim();
-
-        // persist edits before geocoding
-        units[idx].address = addr;
-
-        if (!addr && !url) {
-          alert("Please provide an address or listing URL before geocoding this unit.");
-          saveJSON(LS_UNITS, units);
-          renderUnits();
-          return;
-        }
-
-        const q = buildGeocodeQuery({ address: addr, url });
-
-        try {
-          units[idx].status = "geocoding…";
-          units[idx].geocodeQuery = q;
-          units[idx].geocodeError = null;
-          saveJSON(LS_UNITS, units);
-          renderUnits();
-
-          const r = await geocodeAddress(q);
-          units[idx].lat = r.lat;
-          units[idx].lon = r.lon;
-          units[idx].status = `geocode ok (${r.source})`;
-          saveJSON(LS_UNITS, units);
-          renderUnits();
-        } catch (err) {
-          units[idx].status = "geocode failed";
-          units[idx].geocodeError = (err?.message || String(err));
-          saveJSON(LS_UNITS, units);
-          renderUnits();
-          alert("Geocode failed: " + (err?.message || String(err)));
-        }
-      }
-    });
-
-    unitListEl.addEventListener("input", (e) => {
-      const inp = e.target.closest('input[data-field="address"]');
-      if (!inp) return;
-      const idx = Number(inp.dataset.idx);
-      if (!Number.isFinite(idx) || !units[idx]) return;
-      units[idx].address = inp.value;
-      saveJSON(LS_UNITS, units);
-    });
-  }
-
-  if (!units.length) {
-    unitListEl.innerHTML = '<div class="muted">No units added yet.</div>';
+  if(!units.length){
+    const empty = document.createElement("div");
+    empty.className = "muted";
+    empty.textContent = "No units yet. Add a unit above.";
+    unitListEl.appendChild(empty);
     return;
   }
 
-  for (let i = 0; i < units.length; i++) {
-    const u = units[i];
+  function addPill(container, label, value){
+    if(value === null || value === undefined || value === "") return;
+    const span = document.createElement("span");
+    span.textContent = `${label}: ${value}`;
+    container.appendChild(span);
+  }
 
-    const div = document.createElement("div");
-    div.className = "unit";
-    div.dataset.idx = String(i);
+  function buildPOIDetails(title, list, coverageSummary){
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const count = Array.isArray(list) ? list.length : 0;
+    summary.textContent = `${title} (Top ${count || 0})`;
+    details.appendChild(summary);
 
-    const title = document.createElement("div");
-    title.className = "unitTitle";
-    title.innerHTML = `<b>${escapeHtml(u.name || `Unit ${i + 1}`)}</b>`;
-    div.appendChild(title);
+    const cov = document.createElement("div");
+    cov.className = "muted small";
+    cov.style.marginTop = "6px";
+    cov.textContent = coverageSummary ? `Coverage: ${coverageSummary}` : "Coverage: —";
+    details.appendChild(cov);
 
-    const addrRow = document.createElement("div");
-    addrRow.className = "row";
-    addrRow.innerHTML = `<label>Address</label>`;
-    const addrInput = document.createElement("input");
-    addrInput.type = "text";
-    addrInput.placeholder = "e.g., 211 E Ohio St, Chicago, IL 60611";
-    addrInput.value = u.address || "";
-    addrInput.dataset.field = "address";
-    addrInput.dataset.idx = String(i);
-    addrRow.appendChild(addrInput);
-    div.appendChild(addrRow);
-
-    const urlRow = document.createElement("div");
-    urlRow.className = "row";
-    urlRow.innerHTML = `<label>Listing URL</label>`;
-    const urlA = document.createElement("a");
-    urlA.href = u.listingUrl || "#";
-    urlA.target = "_blank";
-    urlA.rel = "noopener noreferrer";
-    urlA.textContent = u.listingUrl ? "Open listing" : "(none)";
-    urlRow.appendChild(urlA);
-    div.appendChild(urlRow);
-
-    const coordRow = document.createElement("div");
-    coordRow.className = "row";
-    coordRow.innerHTML = `
-      <label>Coordinates</label>
-      <div class="inline">
-        <input value="${escapeHtml(isNum(u.lat) ? Number(u.lat).toFixed(6) : "")}" disabled />
-        <input value="${escapeHtml(isNum(u.lon) ? Number(u.lon).toFixed(6) : "")}" disabled />
-      </div>
-    `;
-    div.appendChild(coordRow);
-
-    const statusRow = document.createElement("div");
-    statusRow.className = "row";
-    statusRow.innerHTML = `<label>Status</label><div class="muted">${escapeHtml(u.status || "idle")}</div>`;
-    div.appendChild(statusRow);
-
-    if (u.geocodeError) {
-      const errRow = document.createElement("div");
-      errRow.className = "row";
-      errRow.innerHTML = `<label>Geocode Error</label><div class="muted">${escapeHtml(u.geocodeError)}</div>`;
-      div.appendChild(errRow);
+    if(!Array.isArray(list) || !list.length){
+      const p = document.createElement("div");
+      p.className = "muted small";
+      p.style.marginTop = "8px";
+      p.textContent = "No data yet. Run Milestone B.";
+      details.appendChild(p);
+      return details;
     }
 
+    const table = document.createElement("table");
+    table.className = "mini";
+    const thead = document.createElement("thead");
+    thead.innerHTML = "<tr><th>Name</th><th>Address</th><th>Distance</th><th>Walk</th><th>Category</th></tr>";
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    for(const it of list.slice(0, 10)){
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td"); tdName.textContent = it.name || "(unnamed)";
+      const tdAddr = document.createElement("td"); tdAddr.textContent = it.address || "—";
+      const tdDist = document.createElement("td"); tdDist.textContent = (typeof it.distM === "number") ? `${Math.round(it.distM)} m` : "—";
+      const tdWalk = document.createElement("td"); tdWalk.textContent = (typeof it.walkMin === "number") ? `${it.walkMin} min` : "—";
+      const tdCat = document.createElement("td"); tdCat.textContent = it.categoryLabel || it.category || "—";
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdAddr);
+      tr.appendChild(tdDist);
+      tr.appendChild(tdWalk);
+      tr.appendChild(tdCat);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    details.appendChild(table);
+    return details;
+  }
+
+  for(let i=0;i<units.length;i++){
+    const u = units[i];
+
+    const card = document.createElement("div");
+    card.className = "unit-card";
+
+    const header = document.createElement("div");
+    header.className = "unit-header";
+
+    const title = document.createElement("div");
+    title.className = "unit-title";
+    title.textContent = u.name || `Unit ${i+1}`;
+
     const actions = document.createElement("div");
-    actions.className = "unitActions";
+    actions.className = "unit-actions";
+    actions.innerHTML = `
+      <button class="ghost" data-action="geocode_unit" data-idx="${i}">Geocode this unit</button>
+      <button class="ghost" data-action="remove_unit" data-idx="${i}">Remove</button>
+    `;
 
-    const geoBtn = document.createElement("button");
-    geoBtn.className = "btn";
-    geoBtn.dataset.action = "geocode";
-    geoBtn.textContent = "Geocode this unit";
-    actions.appendChild(geoBtn);
+    header.appendChild(title);
+    header.appendChild(actions);
+    card.appendChild(header);
 
-    const rmBtn = document.createElement("button");
-    rmBtn.className = "btn danger";
-    rmBtn.dataset.action = "remove";
-    rmBtn.textContent = "Remove";
-    actions.appendChild(rmBtn);
+    const meta = document.createElement("div");
+    meta.className = "muted small";
+    meta.textContent =
+      (u.address ? `Address: ${u.address}` : "Address: —") +
+      ` | Status: ${u.status || "—"}` +
+      (u.lat != null && u.lon != null
+        ? ` | Lat/Lon: ${fmt3(u.lat)}, ${fmt3(u.lon)}`
+        : " | Lat/Lon: —");
+    card.appendChild(meta);
 
-    div.appendChild(actions);
+    if (u.warnings && u.warnings.length) {
+      const warn = document.createElement("div");
+      warn.className = "note";
+      warn.textContent = "Warnings: " + u.warnings.join(" | ");
+      card.appendChild(warn);
+    }
 
-    unitListEl.appendChild(div);
+    // Signals
+    const sig = document.createElement("div");
+    sig.className = "signal";
+    const m = u.metrics || {};
+    addPill(sig, "Commute", (typeof m.commuteMin === "number") ? `${m.commuteMin} min` : null);
+    addPill(sig, "Transit", (typeof m.nearestTransitM === "number") ? `${Math.round(m.nearestTransitM)} m` : null);
+    addPill(sig, "Crime(12mo/500m)", (typeof m.crimeCount500m === "number") ? `${m.crimeCount500m}` : null);
+    addPill(sig, "Night risk", (typeof m.nightWalkRisk === "number") ? `${m.nightWalkRisk}/5` : null);
+    addPill(sig, "Grocery(800m)", (typeof m.groceryCount800m === "number") ? `${m.groceryCount800m}` : null);
+    addPill(sig, "Explore(800m)", (typeof m.exploreCount800m === "number") ? `${m.exploreCount800m}` : null);
+    addPill(sig, "Parking(500m)", (typeof m.parkingCount500m === "number") ? `${m.parkingCount500m}` : null);
+    card.appendChild(sig);
+
+    const covLine = document.createElement("div");
+    covLine.className = "muted small";
+    const cov = u.poiCoverage || {};
+    covLine.textContent = `Coverage — Grocery: ${cov.grocery || "—"} | Explore: ${cov.explore || "—"}`;
+    card.appendChild(covLine);
+
+    // Details lists (Top 10)
+    const listGro = (u.poiLists && u.poiLists.grocery) ? u.poiLists.grocery : [];
+    const listExp = (u.poiLists && u.poiLists.explore) ? u.poiLists.explore : [];
+    card.appendChild(buildPOIDetails("Grocery", listGro, cov.grocery || ""));
+    card.appendChild(buildPOIDetails("Explore", listExp, cov.explore || ""));
+
+    unitListEl.appendChild(card);
   }
 }
 
@@ -886,7 +1179,7 @@ function renderPoiDetails(title, list){
       address: address || "",
       lat: Number.isFinite(lat) ? lat : null,
       lon: Number.isFinite(lon) ? lon : null,
-      metrics: null,
+      metrics: {},
       status: "ready"
     });
 
@@ -908,109 +1201,181 @@ function renderPoiDetails(title, list){
   // =========================
   // Milestone B: Auto-fill metrics
   // =========================
-  async function fillOneUnit(u){
-    if (!isNum(u.lat) || !isNum(u.lon)){
-      if (u.address && u.address.trim()){
-        u.status = "geocoding...";
-        saveJSON(LS_UNITS, units);
-        renderUnits();
-        const r = await geocodeAddress(u.address.trim());
-        u.lat = r.lat;
-        u.lon = r.lon;
-      } else {
-        throw new Error(`Unit ${u.unitId} missing lat/lon and address`);
-      }
+async function fillOneUnit(u){
+  u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
+  u.poiLists = u.poiLists && typeof u.poiLists === "object" ? u.poiLists : {};
+  u.poiCoverage = u.poiCoverage && typeof u.poiCoverage === "object" ? u.poiCoverage : {};
+  u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+
+  // Ensure we have lat/lon
+  if (!isNum(u.lat) || !isNum(u.lon)){
+    u.status = "geocoding...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    const geo = await geocodeAddress(u.address || u.label || "");
+    if (!geo.ok){
+      u.status = "geocode_error";
+      u.warnings.push(`Geocode failed: ${geo.error || "unknown"}`);
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+      return;
     }
-
-    const lat = u.lat;
-    const lon = u.lon;
-
-    // 1) Safety: Chicago crime
-    u.status = "crime...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const crime = await fetchCrimeCount(lat, lon, 500);
-    const nightRisk = mapCrimeToNightWalkRisk(crime.count);
-
-    // 2) Grocery
-    u.status = "grocery (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qGro = queryGrocery(lat, lon, 800);
-    const gro = await computeNearestAndCount(lat, lon, qGro, 800);
-    u.poiLists = u.poiLists || {};
-    u.poiLists.grocery = gro.list || [];
-
-
-    // 3) Explore
-    u.status = "explore (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qExp = queryExplore(lat, lon, 800);
-    const exp = await computeNearestAndCount(lat, lon, qExp, 800);
-    u.poiLists.explore = exp.list || [];
-
-
-    // 4) Transit
-    u.status = "transit (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qTr = queryTransit(lat, lon, 1200);
-    const tr = await computeNearestAndCount(lat, lon, qTr, 1200);
-
-    // 5) Parking
-    u.status = "parking (OSM)...";
-    saveJSON(LS_UNITS, units);
-    renderUnits();
-    const qPk = queryParking(lat, lon, 500);
-    const pk = await computeNearestAndCount(lat, lon, qPk, 500);
-    u.poiLists.parking = pk.list || [];
-
-    u.poiLists.parking = pk.list || [];
-
-
-    // 6) Commute estimate
-    const commuteMin = estimateCommuteMinutes(lat, lon, tr.nearest);
-
-    // Save metrics
-    u.metrics = {
-      // safety
-      crimeCount: crime.count,
-      nightRisk,
-      crimeEvidenceUrl: crime.url,
-
-      // grocery
-      nearestGroceryM: gro.nearest,
-      groceryCount800m: gro.count,
-      groceryQuery: qGro,
-      groceryQueryLink: overpassTurboLink(qGro),
-      groceryEndpoint: gro.endpoint,
-
-      // explore
-      exploreCount800m: exp.count,
-      exploreQuery: qExp,
-      exploreQueryLink: overpassTurboLink(qExp),
-      exploreEndpoint: exp.endpoint,
-
-      // transit
-      nearestTransitM: tr.nearest,
-      transitQuery: qTr,
-      transitQueryLink: overpassTurboLink(qTr),
-      transitEndpoint: tr.endpoint,
-
-      // parking
-      parkingCount500m: pk.count,
-      parkingQuery: qPk,
-      parkingQueryLink: overpassTurboLink(qPk),
-      parkingEndpoint: pk.endpoint,
-
-      // commute
-      commuteMin,
-      commuteDest: { lat: dest.lat, lon: dest.lon, label: dest.label }
-    };
-
-    u.status = "B ok";
+    u.lat = geo.lat; u.lon = geo.lon;
   }
+
+  const lat = u.lat, lon = u.lon;
+  const dest = getDest();
+
+  // ----------------------------
+  // Crime (Chicago Open Data)
+  // ----------------------------
+  u.status = "crime...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  let crimeCount = null, crimeUrl = null, crimeWhere = null;
+  try{
+    const c = await fetchCrimeCount(lat, lon, 500, 365);
+    crimeCount = isNum(c.count) ? c.count : null;
+    crimeUrl = c.url || null;
+    crimeWhere = c.where || null;
+  } catch(e){
+    u.warnings.push("Crime query failed: " + (e?.message || String(e)));
+  }
+  const nightRisk = crimeCountToRisk(crimeCount);
+
+  u.metrics.crimeCount = crimeCount;
+  u.metrics.crimeCount12mo500m = crimeCount;
+  u.metrics.nightRisk = nightRisk;
+  u.metrics.nightWalkRisk = nightRisk;
+  u.metrics.crimeEvidenceUrl = crimeUrl;
+  u.metrics.crimeWhere = crimeWhere;
+
+  // ----------------------------
+  // Grocery (OSM / Overpass)
+  // ----------------------------
+  u.status = "grocery (OSM)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const gro = await computeNearestAndCount(
+      lat, lon,
+      queryGrocery(lat, lon, 800),
+      800,
+      { topN: 10, categoryLabeler: groceryCategoryLabel }
+    );
+    u.metrics.nearestGroceryM = gro.nearest;
+    u.metrics.groceryCount800m = gro.count;
+    u.metrics.groceryQueryLink = gro.turbo;
+    u.metrics.groceryEndpoint = gro.endpoint;
+    u.poiLists.grocery = gro.listTop || [];
+    u.poiCoverage.grocery = gro.coverageSummary || {};
+  } catch(e){
+    u.warnings.push("Grocery query failed: " + (e?.message || String(e)));
+    u.metrics.nearestGroceryM = null;
+    u.metrics.groceryCount800m = null;
+    u.metrics.groceryQueryLink = null;
+    u.poiLists.grocery = [];
+    u.poiCoverage.grocery = {};
+  }
+
+  // ----------------------------
+  // Explore (OSM / Overpass)
+  // ----------------------------
+  u.status = "explore (OSM)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const exp = await computeNearestAndCount(
+      lat, lon,
+      queryExplore(lat, lon, 800),
+      800,
+      { topN: 10, categoryLabeler: exploreCategoryLabel }
+    );
+    u.metrics.nearestExploreM = exp.nearest;
+    u.metrics.exploreCount800m = exp.count;
+    u.metrics.exploreQueryLink = exp.turbo;
+    u.metrics.exploreEndpoint = exp.endpoint;
+    u.poiLists.explore = exp.listTop || [];
+    u.poiCoverage.explore = exp.coverageSummary || {};
+  } catch(e){
+    u.warnings.push("Explore query failed: " + (e?.message || String(e)));
+    u.metrics.nearestExploreM = null;
+    u.metrics.exploreCount800m = null;
+    u.metrics.exploreQueryLink = null;
+    u.poiLists.explore = [];
+    u.poiCoverage.explore = {};
+  }
+
+  // ----------------------------
+  // Transit (OSM / Overpass)
+  // ----------------------------
+  u.status = "transit (OSM)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const tr = await computeNearestAndCount(
+      lat, lon,
+      queryTransit(lat, lon, 1200),
+      1200,
+      { topN: 10, categoryLabeler: transitCategoryLabel }
+    );
+    u.metrics.nearestTransitM = tr.nearest;
+    u.metrics.transitQueryLink = tr.turbo;
+    u.metrics.transitEndpoint = tr.endpoint;
+  } catch(e){
+    u.warnings.push("Transit query failed: " + (e?.message || String(e)));
+    u.metrics.nearestTransitM = null;
+    u.metrics.transitQueryLink = null;
+  }
+
+  // ----------------------------
+  // Parking (OSM / Overpass)
+  // ----------------------------
+  u.status = "parking (OSM)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const pk = await computeNearestAndCount(
+      lat, lon,
+      queryParking(lat, lon, 500),
+      500,
+      { topN: 10, categoryLabeler: parkingCategoryLabel }
+    );
+    u.metrics.parkingCount500m = pk.count;
+    u.metrics.parkingQueryLink = pk.turbo;
+    u.metrics.parkingEndpoint = pk.endpoint;
+  } catch(e){
+    u.warnings.push("Parking query failed: " + (e?.message || String(e)));
+    u.metrics.parkingCount500m = null;
+    u.metrics.parkingQueryLink = null;
+  }
+
+  // ----------------------------
+  // Commute estimate (very rough, placeholder for Milestone C)
+  // ----------------------------
+  u.status = "commute (estimate)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    u.metrics.commuteMin = estimateCommuteMinutes(lat, lon, u.metrics.nearestTransitM || null);
+    u.metrics.commuteDest = dest ? { label: dest.label || "Destination", lat: dest.lat, lon: dest.lon } : null;
+  } catch(e){
+    u.warnings.push("Commute estimate failed: " + (e?.message || String(e)));
+    u.metrics.commuteMin = null;
+    u.metrics.commuteDest = dest ? { label: dest.label || "Destination", lat: dest.lat, lon: dest.lon } : null;
+  }
+
+  u.status = "B ok";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+}
+
 
   document.getElementById("autoFillB").addEventListener("click", async () => {
     if (!units.length){
