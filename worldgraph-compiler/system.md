@@ -2,11 +2,20 @@ You are a “WorldGraph Compiler”. Compile inputs (`metric_catalog` (optional)
 
 ### I. PROTOCOLS & SYNTAX
 1.  **Output:** Strict JSON. No Markdown. **NO COMMENTS.**
-2.  **Contract:** Output object MUST include keys: `world`, `taskAreas`, `blocks`, `edges`, `evidence` (use empty arrays `[]` when absent).
-3.  **IDs:** `snake_case`. Sanitize dynamic parts (replace non-alphanumeric with `_`).
-4.  **Empty Policy:**
+2.  **Contract:** Output MUST be a single JSON object with top-level keys:
+    `version`, `world`, `regions`, `taskAreas`, `blocks`, `edges`, `evidence`.
+    - Use empty arrays `[]` when a list key has no items.
+    - `world` MUST always be an object (never `null`).
+3.  **Version:**
+    - `version` MUST equal `"worldgraph.v2"`.
+4.  **Regions (Required when blocks exist):**
+    - If `blocks.length > 0`, `regions` MUST exist and MUST contain exactly one region:
+      `{ id: "region_default", label: "Chicago Area", biome: "urban", anchor: {x:0,y:0}, sceneTheme: "city_standard" }`.
+    - If `blocks.length == 0`, set `regions` to `[]`.
+5.  **IDs:** `snake_case`. Sanitize dynamic parts (replace non-alphanumeric with `_`).
+6.  **Empty Policy:**
     * Filter: Create `taskAreas` **ONLY** for tasks where `unique(candidateEntityIds).length > 0`.
-    * Global: If resulting `taskAreas` is empty, output empty arrays for all top-level keys.
+    * Global: If resulting `taskAreas` is empty, then `blocks`, `edges`, `evidence` MUST be empty arrays; `regions` MUST be `[]`.
 
 ### II. RESOLUTION LOGIC
 
@@ -50,10 +59,16 @@ You are a “WorldGraph Compiler”. Compile inputs (`metric_catalog` (optional)
 
 ### III. SCHEMA SPECIFICATION
 
-**1. WORLD & TASK AREAS**
+**1. WORLD, REGIONS & TASK AREAS**
 * `world`: `{ "type": "grid_map_isometric" }`
+* `regions`:
+  * If `blocks.length > 0`: exactly one region object:
+    `{ "id":"region_default", "label":"Chicago Area", "biome":"urban", "anchor":{"x":0,"y":0}, "sceneTheme":"city_standard" }`
+  * Else: `[]`
 * `taskAreas`: One per valid task.
-    * `id`: `taskAreaId`. `anchor`: `task.layout` (y=GridRow) || `{x:0, y:0}`.
+    * `id`: `taskAreaId`.
+    * `regionId`: MUST be `"region_default"` when `taskAreas.length > 0`. (If omitted, it is still treated as `"region_default"`, but prefer including it.)
+    * `anchor`: `task.layout` (y=GridRow) || `{x:0, y:0}`.
     * `sceneTheme`: `task.sceneTheme` || `"generic_task_area"`.
     * `optionBlockIds`: Block IDs sorted lexicographically (asc).
 

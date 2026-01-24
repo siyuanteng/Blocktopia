@@ -764,32 +764,132 @@ async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode =
 
   throw lastErr || new Error("Crime query failed (unknown error)");
 }
-function crimeCountToRisk(count, mode = "violent_only") {
-  const n = Math.max(0, Number(count) || 0);
+function percentileSorted(arrSorted, p) {
+  // p: 0..100
+  const n = arrSorted?.length ?? 0;
+  if (!n) return 0;
+  const pp = Math.max(0, Math.min(100, Number(p)));
+  const idx = (pp / 100) * (n - 1);
+  const lo = Math.floor(idx), hi = Math.ceil(idx);
+  if (lo === hi) return Number(arrSorted[lo]);
+  const w = idx - lo;
+  return Number(arrSorted[lo]) * (1 - w) + Number(arrSorted[hi]) * w;
+}
 
-  // Thresholds are for: 12 months / 500m radius counts.
-  // We intentionally make "high" and "very high" require many incidents,
-  // so that safe-ish neighborhoods do not all collapse into the top buckets.
-  const TH =
-    mode === "all" || mode === "unfiltered"
-      ? [80, 200, 450, 900]       // all crimes
-      : mode === "violent_serious"
-        ? [35, 90, 180, 320]      // violent + serious property/weapon
-        : [25, 60, 120, 200];     // violent_only (default)
+function computeCrimeScaleStats(counts, opts = {}) {
+  const nums = (counts || []).map(Number).filter((n) => Number.isFinite(n) && n >= 0);
+  const nAll = nums.length;
+  if (!nAll) return null;
 
-  let score = 1;
-  if (n >= TH[3]) score = 5;
-  else if (n >= TH[2]) score = 4;
-  else if (n >= TH[1]) score = 3;
-  else if (n >= TH[0]) score = 2;
+  // Many inputs include suburbs with lots of zeros. Using the overall median can make
+  // "normal Chicago" look artificially high. Prefer a non-zero median when we have
+  // enough non-zero samples, otherwise fall back to the full set.
+  const nonZero = nums.filter((n) => n > 0);
+  const useNonZero = opts.useNonZeroMedian ?? true;
+  const minNonZeroN = opts.minNonZeroN ?? Math.max(3, Math.ceil(nAll * 0.35));
+  const base = (useNonZero && nonZero.length >= minNonZeroN) ? nonZero : nums;
 
-  const label =
-    score === 1 ? "very low" :
-    score === 2 ? "low" :
-    score === 3 ? "medium" :
-    score === 4 ? "high" : "very high";
+  const median = percentile(base, 0.5);
+  const p25 = percentile(base, 0.25);
+  const p75 = percentile(base, 0.75);
+  const iqr = Math.max(0, p75 - p25);
 
-  return { score, label, bucket: score, thresholds: TH, mode, count: n };
+  const absDev = base.map((v) => Math.abs(v - median));
+  const mad = percentile(absDev, 0.5);
+
+  // Robust spread estimate. We then deliberately "raise the bar" to avoid over-sensitivity.
+  const rawStep = Math.max(1, mad * 1.4826, iqr / 1.349, Math.sqrt(median + 1));
+
+  const minStep = Number.isFinite(opts.minStep) ? opts.minStep : 15;
+  const stepMultiplier = Number.isFinite(opts.stepMultiplier) ? opts.stepMultiplier : 3.0;
+  const step = Math.max(minStep, rawStep) * stepMultiplier;
+
+  // Centering: make median map to a LOWER risk (2=Low) rather than 3=Medium.
+  const centerScoreAtMedian = Number.isFinite(opts.centerScoreAtMedian) ? opts.centerScoreAtMedian : 2;
+
+  return {
+    median,
+    step,
+    n: base.length,
+    nAll,
+    nonZeroN: nonZero.length,
+    p25,
+    p75,
+    method: "median_linear_v2",
+    centerScoreAtMedian,
+    stepMultiplier,
+    minStep,
+    useNonZeroMedian: (base === nonZero),
+  };
+}
+
+function crimeCountToRisk(count, mode = "violent_only", stats = null) {
+  const labels = ["Very low", "Low", "Medium", "High", "Very high"];
+  const c = Number(count);
+  const windowDays = (window.__crimeScaleMeta && window.__crimeScaleMeta.windowDays) ? window.__crimeScaleMeta.windowDays : 365;
+  const radiusM = (window.__crimeScaleMeta && window.__crimeScaleMeta.radiusM) ? window.__crimeScaleMeta.radiusM : 500;
+
+  if (!Number.isFinite(c) || c < 0) {
+    return {
+      score: 3,
+      label: labels[2],
+      count,
+      windowDays,
+      radiusM,
+      mode,
+      method: "invalid_count",
+    };
+  }
+
+  const s = stats || window.__crimeScaleStats || null;
+  if (s && Number.isFinite(s.median) && Number.isFinite(s.step) && s.step > 0) {
+    const med = s.median;
+    const step = s.step;
+    const center = Number.isFinite(s.centerScoreAtMedian) ? s.centerScoreAtMedian : 2;
+
+    const raw = center + (c - med) / step;
+    let score = Math.round(raw);
+    score = Math.max(1, Math.min(5, score));
+
+    return {
+      score,
+      label: labels[score - 1],
+      count: c,
+      windowDays,
+      radiusM,
+      mode,
+      method: s.method || "median_linear_v2",
+      median: med,
+      step,
+      sampleN: s.n,
+      sampleNAll: s.nAll,
+      nonZeroN: s.nonZeroN,
+      p25: s.p25,
+      p75: s.p75,
+      centerScoreAtMedian: center,
+      stepMultiplier: s.stepMultiplier,
+      minStep: s.minStep,
+      useNonZeroMedian: s.useNonZeroMedian,
+    };
+  }
+
+  // Fallback (absolute) thresholds: intentionally conservative / not overly sensitive.
+  let score;
+  if (c <= 0) score = 1;
+  else if (c <= 3) score = 2;
+  else if (c <= 10) score = 3;
+  else if (c <= 25) score = 4;
+  else score = 5;
+
+  return {
+    score,
+    label: labels[score - 1],
+    count: c,
+    windowDays,
+    radiusM,
+    mode,
+    method: "absolute_fallback_v2",
+  };
 }
 
 function osmLabel(tags){
@@ -1747,6 +1847,32 @@ function renderPoiDetails(title, list){
 
     saveJSON(LS_UNITS, units);
     renderUnits();
+  }
+
+
+  // Re-scale night walk risk using a median-centered distribution across *all* units.
+  // This prevents the scale from collapsing into only extremes and makes "very high"
+  // require meaningfully higher incident counts.
+  try {
+    const crimeStats = computeCrimeScaleStats(units, "crimeCount12mo500m");
+    if (crimeStats) {
+      for (const u of units) {
+        if (!u.metrics) u.metrics = {};
+        const c = Number(u.metrics.crimeCount12mo500m);
+        if (!Number.isFinite(c)) continue;
+
+        const r = crimeCountToRisk(c, "violent_only", crimeStats);
+        u.metrics.nightWalkRisk15 = r.score;
+        u.metrics.nightWalkRiskLabel = r.label;
+        // Optional debug meta (safe to ignore downstream)
+        u.metrics.nightWalkRiskMeta = { method: r.method, median: r.median, step: r.step, n: r.sampleN };
+      }
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+    }
+  } catch (e) {
+    // Non-fatal: keep other Milestone B fills.
+    console.warn("Night risk scaling failed:", e);
   }
 
   if (err > 0) {
