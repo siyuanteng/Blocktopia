@@ -1,0 +1,330 @@
+{
+  "schemaVersion": "evidenceIndex.choose_rental.v1",
+  "updatedAt": "2026-01-22",
+  "taskType": "choose_rental",
+  "notes": "RAG-ready evidence index for choose_rental. Defines what to fetch and how to normalize it. Not a decision artifact.",
+  "canonicalUnits": {
+    "currency": "USD",
+    "distance": "m",
+    "area": "sqft",
+    "time": "min"
+  },
+  "evidenceDefinitions": [
+    {
+      "id": "e_listing_primary",
+      "label": "Official listing details",
+      "dimension": "price/amenities/layout",
+      "priority": 1,
+      "scope": {
+        "domain": "official_listing",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {
+        "currency": "USD",
+        "area": "sqft",
+        "time": "min",
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "price.base_rent_usd",
+          "type": "money",
+          "unit": "USD/month"
+        },
+        {
+          "key": "price.required_fees_usd",
+          "type": "money",
+          "unit": "USD/month"
+        },
+        {
+          "key": "size.livable_area_sqft",
+          "type": "number",
+          "unit": "sqft"
+        },
+        {
+          "key": "appliance.gas_stove_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "laundry.in_unit_wd_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "view.open_view_score",
+          "type": "score",
+          "unit": "0-100"
+        }
+      ],
+      "sourceStrategies": [
+        "user_shared_link",
+        "property_management_site",
+        "leasing_brochure_pdf"
+      ]
+    },
+    {
+      "id": "e_transit_commute_est",
+      "label": "Commute & transit estimates",
+      "dimension": "commute",
+      "priority": 2,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {
+        "time": "min",
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "commute.drive_time_to_union_station_min",
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "key": "commute.walk_time_to_grocery_min",
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "key": "transit.nearest_transit_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "google_maps",
+        "cta_gtfs",
+        "osm"
+      ]
+    },
+    {
+      "id": "e_crime_agg",
+      "label": "Crime/safety aggregated stats",
+      "dimension": "safety",
+      "priority": 3,
+      "scope": {
+        "domain": "crime_stats",
+        "geo": {
+          "country": "US",
+          "region": "IL",
+          "city": "Chicago"
+        },
+        "radiusMeters": 500
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "lookbackDays": 365
+      },
+      "slots": [
+        {
+          "key": "safety.crime_risk_index",
+          "type": "score",
+          "unit": "0-100"
+        },
+        {
+          "key": "safety.crime_count_12mo",
+          "type": "number",
+          "unit": "count"
+        }
+      ],
+      "sourceStrategies": [
+        "crime_data_portal",
+        "crime_map_provider",
+        "community_reports"
+      ]
+    },
+    {
+      "id": "e_osm_grocery",
+      "label": "Grocery proximity (OSM/Maps)",
+      "dimension": "grocery",
+      "priority": 4,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 1500
+      },
+      "units": {
+        "distance": "m",
+        "time": "min"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "grocery.nearest_grocery_distance_m",
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "key": "grocery.nearest_grocery_walk_time_min",
+          "type": "number",
+          "unit": "min"
+        }
+      ],
+      "sourceStrategies": [
+        "osm",
+        "google_places"
+      ]
+    },
+    {
+      "id": "e_osm_explore",
+      "label": "Neighborhood amenities",
+      "dimension": "amenities",
+      "priority": 5,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 2000
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "amenities.cafe_count_2km",
+          "type": "number",
+          "unit": "count"
+        },
+        {
+          "key": "amenities.park_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "osm"
+      ]
+    },
+    {
+      "id": "e_osm_parking",
+      "label": "Parking & mobility",
+      "dimension": "parking",
+      "priority": 6,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 1500
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "parking.garage_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "parking.public_parking_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "osm",
+        "listing_primary"
+      ]
+    },
+    {
+      "id": "ue_001",
+      "label": "User-provided notes",
+      "dimension": "user_input",
+      "priority": 7,
+      "scope": {
+        "domain": "user_input",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {},
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "user_notes",
+          "type": "text"
+        }
+      ],
+      "sourceStrategies": [
+        "user_text"
+      ]
+    },
+    {
+      "id": "ue_002",
+      "label": "User-provided media",
+      "dimension": "user_input",
+      "priority": 8,
+      "scope": {
+        "domain": "user_input",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {},
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "user_media",
+          "type": "blob_ref"
+        }
+      ],
+      "sourceStrategies": [
+        "user_image",
+        "user_pdf"
+      ]
+    }
+  ],
+  "guardrails": {
+    "ragMustNotCreateOptions": true,
+    "ragMustNotOverrideCandidateEntityIds": true,
+    "mustAttachEntityIdToEvidence": true,
+    "normalizeUnitsToCanonical": true,
+    "dropEvidenceOnScopeMismatch": false,
+    "onScopeMismatch": "flag"
+  }
+}

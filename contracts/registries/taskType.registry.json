@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "taskType.registry.v1",
+  "updatedAt": "2026-01-22",
+  "notes": "Authoritative defaults for taskType. Runtime may still override via decision_context.tasks[].* fields. Unknown taskTypes fall back to choose_generic.",
+  "defaults": {
+    "candidateEntityType": "entity",
+    "metricBundleIds": [],
+    "requiredTokenKeys": [],
+    "units": {
+      "currency": "USD",
+      "distance": "m",
+      "area": "sqft",
+      "time": "min",
+      "temperature": "F"
+    },
+    "timeWindow": {
+      "asOf": null,
+      "lookbackDays": null,
+      "start": null,
+      "end": null,
+      "timezone": "America/Chicago"
+    },
+    "scope": {
+      "geo": {
+        "country": null,
+        "region": null,
+        "city": null
+      },
+      "radiusMeters": null,
+      "domain": null
+    }
+  },
+  "taskTypes": {
+    "choose_generic": {
+      "label": "Choose among candidate entities",
+      "description": "Generic choice task. Expect decision_context.tasks[] to provide requiredTokenKeys/metricBundleIds if needed.",
+      "candidateEntityType": "entity",
+      "defaultMetricBundleIds": [],
+      "defaultRequiredTokenKeys": []
+    },
+    "choose_rental": {
+      "label": "Choose rental unit",
+      "description": "Choose an apartment unit/building candidate based on safety, grocery, views, appliances, commute, and price tradeoffs.",
+      "candidateEntityType": "rental_unit",
+      "defaultMetricBundleIds": [
+        "mb_rental_core"
+      ],
+      "defaultRequiredTokenKeys": [
+        "safety.crime_risk_index",
+        "grocery.nearest_grocery_distance_m",
+        "view.open_view_score",
+        "appliance.gas_stove_bool",
+        "laundry.in_unit_wd_bool",
+        "commute.drive_time_to_union_station_min",
+        "price.total_monthly_cost_usd",
+        "size.livable_area_sqft"
+      ],
+      "defaultUnits": {
+        "currency": "USD",
+        "distance": "m",
+        "area": "sqft",
+        "time": "min"
+      },
+      "defaultTimeWindow": {
+        "lookbackDays": 365
+      },
+      "evidenceGuardrails": {
+        "geoRequired": false,
+        "defaultRadiusMeters": 1500,
+        "defaultLookbackDays": 365,
+        "allowedDomains": [
+          "official_listing",
+          "property_management",
+          "maps_directory",
+          "crime_stats",
+          "public_transit",
+          "community_forums"
+        ],
+        "mustBindEvidenceToEntityId": true
+      }
+    },
+    "compare_offers": {
+      "label": "Compare job/company offers",
+      "description": "Compare compensation, role fit, growth, visa/immigration support, and risk across offers.",
+      "candidateEntityType": "job_offer",
+      "defaultMetricBundleIds": [
+        "mb_offer_core"
+      ]
+    },
+    "choose_restaurant": {
+      "label": "Choose a restaurant",
+      "description": "Pick a restaurant for a meal considering distance, wait time, budget, cuisine, dietary constraints, and rating.",
+      "candidateEntityType": "restaurant",
+      "defaultMetricBundleIds": [
+        "mb_restaurant_core"
+      ]
+    },
+    "choose_pet_species": {
+      "label": "Choose a pet species",
+      "description": "Choose a pet species considering lifestyle fit, allergies, cost, maintenance, and housing constraints.",
+      "candidateEntityType": "pet_species",
+      "defaultMetricBundleIds": [
+        "mb_pet_core"
+      ]
+    }
+  },
+  "taskTypePatterns": [
+    {
+      "pattern": "^choose_.*$",
+      "fallback": "choose_generic",
+      "notes": "Any unknown choose_* taskType should be treated as choose_generic unless explicitly registered."
+    }
+  ]
+}

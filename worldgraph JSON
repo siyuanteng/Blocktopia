@@ -1,0 +1,2490 @@
+{
+  "world": {
+    "type": "grid_map_isometric"
+  },
+  "taskAreas": [
+    {
+      "id": "ta_primary",
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "sceneTheme": "generic_task_area",
+      "optionBlockIds": [
+        "option_ta_primary_unit_9nctzp",
+        "option_ta_primary_unit_a2syv9",
+        "option_ta_primary_unit_aeibn7",
+        "option_ta_primary_unit_aqjrnj",
+        "option_ta_primary_unit_jv8g8z",
+        "option_ta_primary_unit_la8mjh",
+        "option_ta_primary_unit_r0sbqf",
+        "option_ta_primary_unit_rhzi2v",
+        "option_ta_primary_unit_u8a0jd",
+        "option_ta_primary_unit_y8rnwc"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "option_ta_primary_unit_9nctzp",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_9nctzp",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 0
+      },
+      "pos": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_9nctzp_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 19,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 231.09,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 15,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 613,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 152,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_9nctzp"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_9nctzp_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_a2syv9",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_a2syv9",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 1
+      },
+      "pos": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_a2syv9_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 10,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 14.96,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_osm_parking_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 1014,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 158.22,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 24,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 281,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_a2syv9"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_a2syv9_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_aeibn7",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_aeibn7",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 2
+      },
+      "pos": {
+        "x": 2,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_aeibn7_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 13,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 80.14,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 70,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 765,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 172.7,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 15,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 221,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_aeibn7"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aeibn7_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_aqjrnj",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_aqjrnj",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 3
+      },
+      "pos": {
+        "x": 3,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 3584,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_aqjrnj"
+          ],
+          "violations": [
+            "c_commute"
+          ],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_transit_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 1,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 1
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 2,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_aqjrnj"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_aqjrnj_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_jv8g8z",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_jv8g8z",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 4
+      },
+      "pos": {
+        "x": 4,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 78,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_jv8g8z"
+          ],
+          "violations": [
+            "c_commute"
+          ],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_transit_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 1,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 1
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 417.45,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 3,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 8,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_jv8g8z"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jv8g8z_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_la8mjh",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_la8mjh",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 5
+      },
+      "pos": {
+        "x": 5,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_la8mjh_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 10,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 14.96,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 87,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 1014,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 158.22,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 24,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 275,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_la8mjh"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_la8mjh_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_r0sbqf",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_r0sbqf",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 6
+      },
+      "pos": {
+        "x": 6,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 13,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 80.14,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.3,
+          "evidenceRefs": [
+            "e_osm_parking_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 765,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 172.7,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 15,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 221,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_r0sbqf"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_r0sbqf_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_rhzi2v",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_rhzi2v",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 7
+      },
+      "pos": {
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 17,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 337.86,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 29,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 581,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 152.06,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 20,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 155,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_rhzi2v"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_rhzi2v_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_u8a0jd",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_u8a0jd",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 8
+      },
+      "pos": {
+        "x": 8,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 4653,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_u8a0jd"
+          ],
+          "violations": [
+            "c_commute"
+          ],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 210.93,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 1,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 1
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 548.51,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 3,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 2,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_u8a0jd"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_u8a0jd_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_y8rnwc",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_unit_y8rnwc",
+      "title": "Listing (Primary)",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 9
+      },
+      "pos": {
+        "x": 9,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "cost",
+          "value": 74,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_y8rnwc"
+          ],
+          "violations": [
+            "c_commute"
+          ],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": 459.03,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_transit_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": 5,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_parking_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": 1,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 1
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": 0,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_crime_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": 417.45,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": 3,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_grocery_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": 8,
+          "confidence": 0.9,
+          "evidenceRefs": [
+            "e_osm_explore_unit_y8rnwc"
+          ],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_y8rnwc_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "fail"
+        }
+      ]
+    }
+  ],
+  "edges": [],
+  "evidence": [
+    {
+      "id": "e_listing_unit_9nctzp",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "Shoreham and Tides"
+      }
+    },
+    {
+      "id": "e_transit_unit_9nctzp",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.886723700000005%2C-87.61682562117487)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_9nctzp",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_9nctzp",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.886723700000005%2C+-87.61682562117487%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A27%3A16.947%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_9nctzp",
+      "sourceMeta": {
+        "title": "OSM POI: Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_9nctzp",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.886723700000005%2C-87.61682562117487)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_a2syv9",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "https://arkadiawestloop.securecafe.com/onlineleasing/arkadia-west-loop/availableunits.aspx?myOlePropertyId=650250&floorPlans=2349177&_yTrackUser=MzkxODkzMTU0NiMxNzY0ODQ2ODAy-K%252boIk429zio%253d&_yTrackVisit=NjQxOTAxMjU0OSM4MTQ4NzE0NzI%253d-KMLBgcAxfT0%253d&_yTrackReqDT=59142020261901"
+      }
+    },
+    {
+      "id": "e_transit_unit_a2syv9",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_a2syv9",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_a2syv9",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.878690750000004%2C+-87.63926070641693%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A26%3A19.482%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_a2syv9",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_a2syv9",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_aeibn7",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "https://www.shorehamtides.com/floorplans/one-bedroom-07---the-shoreham?gadid=706785565570&device=c&network=g&keyword=shoreham%20and%20tides&adgroup=147677997737&campaign=20231180136&gclid=CjwKCAiAybfLBhAjEiwAI0mBBkY6_Fn-MITgyYjnDOsx4BaZ9A3mbPk9V6We7ycp4qise_DTfEakJRoCioYQAvD_BwE"
+      }
+    },
+    {
+      "id": "e_transit_unit_aeibn7",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_aeibn7",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_aeibn7",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.8789071%2C+-87.64658633112478%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A28%3A53.359%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_aeibn7",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_aeibn7",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "800 n. brand boulevard"
+      }
+    },
+    {
+      "id": "e_transit_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C31.29263185%2C-85.84630136892915)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+31.29263185%2C+-85.84630136892915%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A27%3A13.567%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "OSM POI: Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_aqjrnj",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C31.29263185%2C-85.84630136892915)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C31.29263185%2C-85.84630136892915)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C31.29263185%2C-85.84630136892915)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C31.29263185%2C-85.84630136892915)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "https://www.shorehamtides.com/floorplans/one-bedroom-07---the-shoreham?gadid=706785565570&device=c&network=g&keyword=shoreham%20and%20tides&adgroup=147677997737&campaign=20231180136&gclid=CjwKCAiAybfLBhAjEiwAI0mBBkY6_Fn-MITgyYjnDOsx4BaZ9A3mbPk9V6We7ycp4qise_DTfEakJRoCioYQAvD_BwE"
+      }
+    },
+    {
+      "id": "e_transit_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+42.04485845%2C+-87.70892280818433%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A29%3A59.064%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_jv8g8z",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_la8mjh",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "111"
+      }
+    },
+    {
+      "id": "e_transit_unit_la8mjh",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.878690750000004%2C-87.63926070641693)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_la8mjh",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_la8mjh",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.878690750000004%2C+-87.63926070641693%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A28%3A00.825%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_la8mjh",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_la8mjh",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.878690750000004%2C-87.63926070641693)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "https://arkadiawestloop.securecafe.com/onlineleasing/arkadia-west-loop/availableunits.aspx?myOlePropertyId=650250&floorPlans=2349177&_yTrackUser=MzkxODkzMTU0NiMxNzY0ODQ2ODAy-K%252boIk429zio%253d&_yTrackVisit=NjQxOTAxMjU0OSM4MTQ4NzE0NzI%253d-KMLBgcAxfT0%253d&_yTrackReqDT=59142020261901"
+      }
+    },
+    {
+      "id": "e_transit_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8789071%2C-87.64658633112478)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.8789071%2C+-87.64658633112478%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A28%3A58.181%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "OSM POI: Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_r0sbqf",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8789071%2C-87.64658633112478)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "234 W Polk St, Chicago, IL 60607"
+      }
+    },
+    {
+      "id": "e_transit_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+41.8723916%2C+-87.63475289219707%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A26%3A01.325%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_rhzi2v",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "400 E South Water St"
+      }
+    },
+    {
+      "id": "e_transit_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C33.592822049999995%2C-101.81382969408628)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+33.592822049999995%2C+-101.81382969408628%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A28%3A18.012%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_u8a0jd",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C33.592822049999995%2C-101.81382969408628)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_listing_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "Listing (Primary)",
+        "url": "https://www.arkadiawestloop.com/?ssid=acc53fe5295d85bed39694ee077d4572&_yTrackUser=MzkxODkzMTU0NiMxNzY0ODQ2ODAy-K%252boIk429zio%253d&_yTrackVisit=NjQxOTAxMjU0OSM4MTQ4NzE0NzI%253d-KMLBgcAxfT0%253d&_yTrackReqDT=49572120261901"
+      }
+    },
+    {
+      "id": "e_transit_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "Transit + Commute (OSM + heuristic)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C42.04485845%2C-87.70892280818433)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_parking_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "OSM POI: Parking (500m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_crime_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "Chicago Crime Aggregation (12mo, 500m)",
+        "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%281%29+as+c&%24where=within_circle%28location%2C+42.04485845%2C+-87.70892280818433%2C+500%29+AND+%60date%60+%3E%3D+%272025-01-22T06%3A28%3A40.792%27"
+      }
+    },
+    {
+      "id": "e_osm_grocery_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "OSM Grocery (800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    },
+    {
+      "id": "e_osm_explore_unit_y8rnwc",
+      "sourceMeta": {
+        "title": "OSM POI: Explore (restaurants+parks+museums, 800m)",
+        "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C42.04485845%2C-87.70892280818433)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B"
+      }
+    }
+  ]
+}

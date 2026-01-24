@@ -12,6 +12,7 @@
  * - Sanitizes placeholder/invalid URLs (e.g., REPLACE_WITH_*)
  * - Ensures user evidenceRefIds resolve by merging input_twin.evidence_index into evidence_pack.evidence
  * - Optionally precomputes formula metrics per entity and writes them into the primary evidence facts
+ * - If template evidence uses rag_ready contract, normalizes all evidence items to that superset schema
  */
 
 import fs from "node:fs";
@@ -35,7 +36,7 @@ function writeJson(p, obj) {
 }
 
 function parseArgs(argv) {
-  const out = { debug: false };
+  const out = { debug: false, rag_ready: undefined };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) continue;
@@ -50,6 +51,8 @@ function parseArgs(argv) {
   }
   if (out.debug === "true") out.debug = true;
   if (out.debug === "false") out.debug = false;
+  if (out.rag_ready === "true") out.rag_ready = true;
+  if (out.rag_ready === "false") out.rag_ready = false;
   return out;
 }
 
@@ -76,15 +79,13 @@ function canonicalKey(k) {
 
 function buildKeyAliases(spec) {
   const aliases = new Map();
-  // spec may optionally provide aliases; keep backward compatible
   const fromSpec = spec?.defaults?.keyAliases;
   if (fromSpec && typeof fromSpec === "object") {
     for (const [a, b] of Object.entries(fromSpec)) {
       aliases.set(a, b);
-      // do not auto reverse; user may intend one-way
     }
   }
-  // harden common drift for your project
+  // harden common drift
   aliases.set("monthly_budget", "budget_monthly");
   aliases.set("budget_monthly", "monthly_budget");
   return aliases;
@@ -98,7 +99,6 @@ function findSectionItem(inputTwin, section, key, keyAliases) {
     return it;
   }
   if (sec && typeof sec === "object") {
-    // support object map
     if (sec[key] != null) return sec[key];
     if (keyAliases?.has(key) && sec[keyAliases.get(key)] != null) return sec[keyAliases.get(key)];
   }
@@ -125,7 +125,6 @@ function runtimeMetricFromMapping(inputItem, mappingTo) {
   const extracted = getByPath(inputItem, mappingTo.valueFrom);
   const valueField = mappingTo.valueField ?? (typeof extracted === "number" ? "num" : "str");
 
-  // runtime schema uses valueObj with a typed field
   const valueObj = {};
   valueObj[valueField] = extracted;
 
@@ -157,7 +156,6 @@ function buildRuntimeUserTwin(inputTwin, spec) {
     if (!src) continue;
 
     const rm = runtimeMetricFromMapping(src, to);
-    // apply default weight if not explicitly set
     rm.weight = typeof rm.weight === "number" ? rm.weight : (defaults.metricWeight ?? 1);
     metrics.push(rm);
   }
@@ -184,7 +182,7 @@ function buildRuntimeUserTwin(inputTwin, spec) {
   return {
     schemaVersion: "runtime_user_twin.v1",
     metrics,
-    constraints: [], // populated later after conversion (compiler schema)
+    constraints: [],
     triggers: [],
     needs_confirmation,
     evidence_index
@@ -197,14 +195,12 @@ function runtimeToCompilerUserTwin(runtimeTwin, catalogId) {
   for (const m of (runtimeTwin?.metrics ?? [])) {
     const key = canonicalKey(m.key);
 
-    // Extract scalar value from runtime valueObj
     let value = undefined;
     if (m?.valueObj && typeof m.valueObj === "object") {
       if ("num" in m.valueObj) value = m.valueObj.num;
       else if ("str" in m.valueObj) value = m.valueObj.str;
       else if ("bool" in m.valueObj) value = m.valueObj.bool;
       else {
-        // pick first field
         const first = Object.keys(m.valueObj)[0];
         value = m.valueObj[first];
       }
@@ -226,7 +222,6 @@ function runtimeToCompilerUserTwin(runtimeTwin, catalogId) {
     evidenceRefIds: Array.isArray(nc?.evidenceRefIds) ? nc.evidenceRefIds : []
   }));
 
-  // Derive minimal hard constraints + triggers when possible
   const constraints = [];
   const triggers = [];
 
@@ -265,29 +260,66 @@ function runtimeToCompilerUserTwin(runtimeTwin, catalogId) {
   };
 }
 
+function isPlaceholderUrl(u) {
+  if (typeof u !== "string") return true;
+  return u.includes("REPLACE_WITH") || u.includes("REPLACE%5FWITH");
+}
+
+function evidencePackIsRagReady(evidencePack) {
+  if (!evidencePack || !Array.isArray(evidencePack.evidence)) return false;
+  return evidencePack.evidence.some(ev => ev?.contract?.id === "evidence_item.v1.rag_ready");
+}
+
+/**
+ * Normalize evidence items to rag_ready superset schema
+ * (safe to call even if already normalized)
+ */
+function normalizeEvidencePackToRagReady(evidencePack) {
+  if (!evidencePack || !Array.isArray(evidencePack.evidence)) return;
+  for (const ev of evidencePack.evidence) {
+    if (!ev || typeof ev !== "object") continue;
+
+    // Required in both versions
+    if (!ev.sourceMeta || typeof ev.sourceMeta !== "object") {
+      ev.sourceMeta = { title: ev?.sourceMeta?.title ?? "unknown", url: "" };
+    }
+    if (typeof ev.sourceMeta.title !== "string") ev.sourceMeta.title = "unknown";
+    if (typeof ev.sourceMeta.url !== "string") ev.sourceMeta.url = "";
+
+    // rag_ready fields
+    if (!ev.contract || typeof ev.contract !== "object") ev.contract = { id: "evidence_item.v1.rag_ready" };
+    if (ev.contract.id !== "evidence_item.v1.rag_ready") ev.contract.id = "evidence_item.v1.rag_ready";
+
+    if (!Array.isArray(ev.excerpts)) ev.excerpts = [];
+    if (!ev.factRefs || typeof ev.factRefs !== "object") ev.factRefs = {};
+    if (!ev.retrieval || typeof ev.retrieval !== "object") ev.retrieval = {};
+    if (!ev.coverage || typeof ev.coverage !== "object") ev.coverage = {};
+  }
+}
+
 function sanitizeEvidenceUrls(evidencePack) {
   if (!evidencePack || !Array.isArray(evidencePack.evidence)) return;
   for (const ev of evidencePack.evidence) {
-    if (!ev?.sourceMeta) continue;
-    const u = ev.sourceMeta.url;
-    if (typeof u !== "string") {
-      ev.sourceMeta.url = "";
-      continue;
+    if (ev?.sourceMeta) {
+      const u = ev.sourceMeta.url;
+      ev.sourceMeta.url = (typeof u === "string" && !isPlaceholderUrl(u)) ? u : "";
     }
-    if (u.includes("REPLACE_WITH") || u.includes("REPLACE%5FWITH")) {
-      ev.sourceMeta.url = "";
+    if (ev?.retrieval) {
+      const ru = ev.retrieval.url;
+      ev.retrieval.url = (typeof ru === "string" && !isPlaceholderUrl(ru)) ? ru : "";
     }
   }
 }
 
-function mergeUserEvidenceIndexIntoEvidencePack(evidencePack, evidenceIndex) {
+function mergeUserEvidenceIndexIntoEvidencePack(evidencePack, evidenceIndex, ragReady) {
   if (!Array.isArray(evidenceIndex) || evidenceIndex.length === 0) return;
   evidencePack.evidence ||= [];
   const existing = new Set(evidencePack.evidence.map(e => e?.id).filter(Boolean));
 
   for (const ue of evidenceIndex) {
     if (!ue?.id || existing.has(ue.id)) continue;
-    evidencePack.evidence.push({
+
+    const base = {
       id: ue.id,
       entityId: "user_profile",
       entityType: "user_profile",
@@ -296,7 +328,28 @@ function mergeUserEvidenceIndexIntoEvidencePack(evidencePack, evidenceIndex) {
       facts: {},
       summary: ue.content ?? "",
       viewMode: "cached_excerpts"
-    });
+    };
+
+    if (ragReady) {
+      evidencePack.evidence.push({
+        ...base,
+        contract: { id: "evidence_item.v1.rag_ready" },
+        excerpts: [],
+        factRefs: {},
+        retrieval: {
+          queryType: "USER_INPUT_TWIN",
+          method: "user_input",
+          url: "",
+          fetchedAt: null
+        },
+        coverage: {
+          hasUserPaste: true
+        }
+      });
+    } else {
+      evidencePack.evidence.push(base);
+    }
+
     existing.add(ue.id);
   }
 }
@@ -304,16 +357,14 @@ function mergeUserEvidenceIndexIntoEvidencePack(evidencePack, evidenceIndex) {
 function ensureMetricCatalogKeys(metricCatalog, keysToEnsure) {
   if (!metricCatalog) return;
   metricCatalog.metrics ||= {};
-  for (const key of keysToEnsure) {
+  for (const key0 of keysToEnsure) {
+    const key = canonicalKey(key0);
     if (!key || metricCatalog.metrics[key]) continue;
 
-    // Minimal, conservative metric definitions for user-provided keys / unknowns.
-    // Avoid inventing semantics beyond type/unit labels.
     let kind = "string";
     let unit = "unitless";
     if (key.startsWith("money.")) {
       kind = "number";
-      // Heuristic units: default to monthly; treat one_time fees as USD (one-time).
       unit = key.includes("one_time") ? "usd" : "usd_per_month";
     }
     else if (key.startsWith("time.")) { kind = "number"; unit = "minutes"; }
@@ -329,51 +380,52 @@ function ensureMetricCatalogKeys(metricCatalog, keysToEnsure) {
   }
 }
 
+function ensureOperandsDefinedFromFormulas(metricCatalog) {
+  if (!metricCatalog?.metrics) return;
+  const keys = [];
+  const re = /\b([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)\b/g;
+
+  for (const [, def] of Object.entries(metricCatalog.metrics)) {
+    if (!def || typeof def.formula !== "string") continue;
+    const f = def.formula;
+    let m;
+    while ((m = re.exec(f)) !== null) {
+      const k = m[1];
+      if (k === "Math.abs") continue;
+      keys.push(k);
+    }
+  }
+  ensureMetricCatalogKeys(metricCatalog, keys);
+}
 
 function fixCommuteDestinationMetric(metricCatalog) {
   if (!metricCatalog?.metrics) return;
   const key = "time.commute.destination_address";
   const def = metricCatalog.metrics[key];
   if (!def) return;
-  // destination_address is a string input (address), not a duration.
   def.kind = "string";
   def.tokenType = "user_input";
-  // Use a conservative unit to avoid enum rejections in strict validators.
   def.unit = "unitless";
   if (!def.label) def.label = key;
 }
 
 /**
  * Formula evaluation (safe-ish, limited)
- * Supports:
- * - numbers, + - * / parentheses
- * - Math.abs via "abs(...)"
- * - Variables referenced as $metric.key (dots allowed), or bare metric.key (legacy)
  */
 function evaluateFormula(formula, context) {
   if (typeof formula !== "string" || !formula.trim()) return null;
   let expr = formula;
 
-  // normalize abs(
   expr = expr.replace(/\babs\s*\(/g, "Math.abs(");
 
-  // Replace $var occurrences
   const varRe = /\$([A-Za-z0-9_.]+)/g;
-  const vars = new Set();
-  expr = expr.replace(varRe, (_, v) => {
-    vars.add(v);
-    return `__ctx__["${v}"]`;
-  });
+  expr = expr.replace(varRe, (_, v) => `__ctx__["${v}"]`);
 
-  // Also replace bare identifiers that look like metric keys (legacy formulas)
-  // e.g., "money.rent + money.pet_rent_monthly"
-  // We'll conservatively replace patterns like <word>.<word>(.<word>)* when present in context
   expr = expr.replace(/\b([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)\b/g, (m, v) => {
     if (Object.prototype.hasOwnProperty.call(context, v)) return `__ctx__["${v}"]`;
     return m;
   });
 
-  // Build ctx with numeric coercion
   const __ctx__ = {};
   for (const [k, v] of Object.entries(context)) {
     if (typeof v === "number") __ctx__[k] = v;
@@ -384,8 +436,6 @@ function evaluateFormula(formula, context) {
     else __ctx__[k] = NaN;
   }
 
-  // Basic guard: expression should only contain allowed tokens after replacement
-  // (numbers/operators/parentheses/Math/ctx access)
   const allowed = /^[0-9A-Za-z_\s\.\+\-\*\/\(\)\[\]'"=:,]*$/;
   if (!allowed.test(expr)) return null;
 
@@ -402,14 +452,12 @@ function evaluateFormula(formula, context) {
 function precomputeFormulaMetricsPerEntity(metricCatalog, evidencePack, compilerUserTwin) {
   if (!metricCatalog?.metrics || !evidencePack?.evidence) return;
 
-  // Find formula metrics
   const formulaMetrics = Object.entries(metricCatalog.metrics)
     .filter(([, def]) => typeof def?.formula === "string" && def.formula.trim().length > 0)
     .map(([k, def]) => ({ key: k, formula: def.formula }));
 
   if (formulaMetrics.length === 0) return;
 
-  // Group evidence by entityId
   const byEntity = new Map();
   for (const ev of evidencePack.evidence) {
     const eid = ev?.entityId;
@@ -418,13 +466,11 @@ function precomputeFormulaMetricsPerEntity(metricCatalog, evidencePack, compiler
     byEntity.get(eid).push(ev);
   }
 
-  // UserValues into context
   const uv = compilerUserTwin?.userValues ?? {};
   const userCtx = {};
   for (const [k, v] of Object.entries(uv)) userCtx[k] = v?.value;
 
-  for (const [entityId, evs] of byEntity.entries()) {
-    // Merge facts across evidence entries
+  for (const [, evs] of byEntity.entries()) {
     const mergedFacts = {};
     for (const ev of evs) {
       if (ev?.facts && typeof ev.facts === "object") {
@@ -432,15 +478,11 @@ function precomputeFormulaMetricsPerEntity(metricCatalog, evidencePack, compiler
       }
     }
 
-    // Build eval context = mergedFacts + userCtx (userCtx wins for user keys)
-    const ctx = { ...mergedFacts, ...userCtx };
-
-    // Evaluate formula metrics; iterative pass to allow dependencies (e.g., overall_fit depends on total_cost)
     let changed = true;
     for (let pass = 0; pass < 3 && changed; pass++) {
       changed = false;
       for (const fm of formulaMetrics) {
-        if (mergedFacts[fm.key] != null) continue; // don't overwrite existing
+        if (mergedFacts[fm.key] != null) continue;
         const v = evaluateFormula(fm.formula, { ...mergedFacts, ...userCtx });
         if (v != null) {
           mergedFacts[fm.key] = v;
@@ -449,7 +491,6 @@ function precomputeFormulaMetricsPerEntity(metricCatalog, evidencePack, compiler
       }
     }
 
-    // Write computed values into the "primary" evidence entry (lowest priority, then first)
     const primary = evs
       .slice()
       .sort((a, b) => (a?.priority ?? 0) - (b?.priority ?? 0))[0];
@@ -479,11 +520,17 @@ function main() {
   const template = readJson(templatePath);
   const spec = readJson(specPath);
 
-  // Start from template (keeps decision_context/metric_catalog/metric_bundles)
   const metricCatalog = template.metric_catalog ?? { id: "catalog_unknown", metrics: {} };
   const evidencePack = template.evidence_pack ?? { evidence: [] };
 
-  // Build runtime twin from extractor output + spec, then convert to compiler twin
+  // Determine rag_ready mode: explicit flag wins; else detect from template evidence
+  const ragReady =
+    typeof args.rag_ready === "boolean" ? args.rag_ready : evidencePackIsRagReady(evidencePack);
+
+  if (ragReady) {
+    normalizeEvidencePackToRagReady(evidencePack);
+  }
+
   const runtimeUserTwin = buildRuntimeUserTwin(inputTwin, spec);
   const compilerUserTwin = runtimeToCompilerUserTwin(runtimeUserTwin, metricCatalog.id);
 
@@ -494,29 +541,34 @@ function main() {
   ];
   ensureMetricCatalogKeys(metricCatalog, keysToEnsure);
 
-  // Merge user evidence index so evidenceRefIds resolve
-  mergeUserEvidenceIndexIntoEvidencePack(evidencePack, inputTwin?.evidence_index);
+  // Ensure operands referenced by formulas are also defined (strict validators)
+  ensureOperandsDefinedFromFormulas(metricCatalog);
 
-  // Sanitize placeholder URLs
+  // Merge user evidence index so evidenceRefIds resolve (and keep schema consistent with template)
+  mergeUserEvidenceIndexIntoEvidencePack(evidencePack, inputTwin?.evidence_index, ragReady);
+
+  if (ragReady) {
+    normalizeEvidencePackToRagReady(evidencePack);
+  }
+
+  // Sanitize placeholder URLs (sourceMeta.url + retrieval.url)
   sanitizeEvidenceUrls(evidencePack);
 
   // Precompute formula metrics (optional but helpful when compiler doesn't evaluate formulas)
   precomputeFormulaMetricsPerEntity(metricCatalog, evidencePack, compilerUserTwin);
 
-
-// Strict-mode safety: ensure every evidence.facts key exists in metric_catalog.metrics.
-const factKeys = [];
-for (const ev of (evidencePack.evidence || [])) {
-  if (ev?.facts && typeof ev.facts === "object") {
-    for (const k of Object.keys(ev.facts)) factKeys.push(k);
+  // Strict-mode safety: ensure every evidence.facts key exists in metric_catalog.metrics.
+  const factKeys = [];
+  for (const ev of (evidencePack.evidence || [])) {
+    if (ev?.facts && typeof ev.facts === "object") {
+      for (const k of Object.keys(ev.facts)) factKeys.push(k);
+    }
   }
-}
-ensureMetricCatalogKeys(metricCatalog, factKeys);
+  ensureMetricCatalogKeys(metricCatalog, factKeys);
 
-// Fix known semantic mismatch (address is not a duration).
-fixCommuteDestinationMetric(metricCatalog);
+  // Fix known semantic mismatch (address is not a duration).
+  fixCommuteDestinationMetric(metricCatalog);
 
-  // Compose final message
   const mappedMessage = {
     metric_catalog: metricCatalog,
     user_twin: compilerUserTwin,
@@ -536,7 +588,6 @@ fixCommuteDestinationMetric(metricCatalog);
     };
   }
 
-  // Ensure output directory exists
   const outDir = path.dirname(outPath);
   if (outDir && outDir !== "." && !fs.existsSync(outDir)) {
     fs.mkdirSync(outDir, { recursive: true });
