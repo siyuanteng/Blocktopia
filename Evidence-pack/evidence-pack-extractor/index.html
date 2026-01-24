@@ -630,6 +630,38 @@ async function geocodeAddress(q){
   // Chicago Crime (Socrata)
   // =========================
   const CHICAGO_CRIME_ENDPOINT = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
+const CRIME_PRIMARY_TYPES = {
+  // Narrow set: intended to be "violent-only" (exclude petty theft / property-only).
+  // Note: values are Chicago crime dataset "primary_type" strings.
+  violent_only: [
+    "HOMICIDE",
+    "CRIM SEXUAL ASSAULT",
+    "ROBBERY",
+    "AGGRAVATED ASSAULT",
+    "AGGRAVATED BATTERY"
+  ],
+  // Broader set: violent + serious property/weapon crimes.
+  violent_serious: [
+    "HOMICIDE",
+    "CRIM SEXUAL ASSAULT",
+    "ROBBERY",
+    "AGGRAVATED ASSAULT",
+    "AGGRAVATED BATTERY",
+    "WEAPONS VIOLATION",
+    "KIDNAPPING",
+    "ARSON",
+    "BURGLARY",
+    "MOTOR VEHICLE THEFT"
+  ]
+};
+
+function crimeWhereClause(mode) {
+  const list = CRIME_PRIMARY_TYPES?.[mode];
+  if (!list || !list.length) return "";
+  const quoted = list.map(v => `'${String(v).replace(/'/g, "''")}'`).join(",");
+  return ` AND primary_type IN (${quoted})`;
+}
+
 
 
   async function overpass(query){
@@ -667,43 +699,53 @@ async function geocodeAddress(q){
   throw lastErr || new Error("Overpass failed");
 }
 
-async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365) {
-  // Uses City of Chicago "Crimes - 2001 to Present" (Socrata).
-  // IMPORTANT: Never fall back to "no date filter" — it will inflate counts (all‑time) and destroy calibration.
-  const start = new Date(Date.now() - windowDays * 24 * 3600 * 1000);
-  const ymd = start.toISOString().slice(0, 10);          // UTC date (YYYY-MM-DD)
-  const iso0 = `${ymd}T00:00:00.000`;                    // start-of-day UTC
-  const isoZ = `${iso0}Z`;
+async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode = "violent_only") {
+  // Chicago Crimes (Socrata) count query
+  // mode:
+  //  - "violent_only": homicide / crim sexual assault / robbery / aggravated assault / aggravated battery
+  //  - "violent_serious": violent + serious property/weapon crimes
+  //  - any other value => no type filter (all crimes)
+  const filter = crimeWhereClause(mode);
 
-  const whereBase = `within_circle(location, ${lat}, ${lon}, ${radiusM})`;
+  const start = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-  // Socrata can be picky about datetime literals and reserved words.
-  // We try both `date` and date, and both ISO datetime and plain YYYY-MM-DD.
-  const whereAttempts = [
-    { where: `${whereBase} AND \`date\` >= '${isoZ}'`, startISOUsed: isoZ },
-    { where: `${whereBase} AND date >= '${isoZ}'`,      startISOUsed: isoZ },
-    { where: `${whereBase} AND \`date\` >= '${iso0}'`, startISOUsed: iso0 },
-    { where: `${whereBase} AND date >= '${iso0}'`,      startISOUsed: iso0 },
-    { where: `${whereBase} AND \`date\` >= '${ymd}'`,  startISOUsed: ymd },
-    { where: `${whereBase} AND date >= '${ymd}'`,       startISOUsed: ymd }
+  // Socrata can be picky about timestamp literal formats; try multiple.
+  const startISOFormats = [
+    start.toISOString(),                                // 2025-01-24T04:35:25.692Z
+    start.toISOString().replace(/\.\d{3}Z$/, "Z"),      // 2025-01-24T04:35:25Z
+    start.toISOString().slice(0, 19) + "Z",              // 2025-01-24T04:35:25Z (no ms)
+    start.toISOString().slice(0, 10)                     // 2025-01-24
   ];
+
+  const whereAttempts = [];
+  for (const startISO of startISOFormats) {
+    for (const dateField of ["date", "`date`"]) {
+      const where = `within_circle(location, ${lat}, ${lon}, ${radiusM})${filter} AND ${dateField} >= '${startISO}'`;
+      whereAttempts.push({ startISO, where });
+    }
+  }
 
   let lastErr = null;
 
-  for (const att of whereAttempts) {
-    const params = new URLSearchParams({
-      "$select": "count(*) as c",
-      "$where": att.where
-    });
+  for (const { startISO, where } of whereAttempts) {
+    const params = new URLSearchParams();
+    params.set("$select", "count(*) as c");
+    params.set("$where", where);
+
     const url = `${CHICAGO_CRIME_ENDPOINT}?${params.toString()}`;
 
     try {
-      const res = await fetchResponseWithTimeout(url, { headers: { "Accept": "application/json" } }, 20000);
+      const res = await fetchResponseWithTimeout(
+        url,
+        { headers: { "Accept": "application/json" } },
+        20000
+      );
+
       const txt = await res.text();
 
       if (!res.ok) {
-        // Try the next datetime literal format on common SOQL parsing errors
-        if (res.status === 400 && /type-mismatch|query\.soql|expected/i.test(txt)) {
+        // Some 400s are just SOQL/type parsing for certain literal formats; try the next format.
+        if (res.status === 400 && /type-mismatch|query\.soql|unknown field|invalid/i.test(txt)) {
           lastErr = new Error(txt);
           continue;
         }
@@ -712,36 +754,43 @@ async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365) {
 
       const data = JSON.parse(txt);
       const count = Number(data?.[0]?.c ?? 0);
-      return { count, startISOUsed: att.startISOUsed, where: att.where };
+      return { count, startISOUsed: startISO, where, mode };
     } catch (err) {
       lastErr = err;
-      // continue on common SOQL errors; otherwise fail fast so we don't hang Milestone B
-      if (String(err).match(/type-mismatch|query\.soql|expected/i)) continue;
+      if (String(err).match(/type-mismatch|query\.soql|unknown field|invalid/i)) continue;
       throw err;
     }
   }
 
-  throw lastErr || new Error("Crime query failed (all date literal attempts rejected)");
+  throw lastErr || new Error("Crime query failed (unknown error)");
 }
+function crimeCountToRisk(count, mode = "violent_only") {
+  const n = Math.max(0, Number(count) || 0);
 
-function crimeCountToRisk(count) {
-  // Calibrated for a 12‑month window within 500m radius using *ALL* reported crimes.
-  // If you want a *less sensitive* scale, increase these thresholds.
-  // Buckets: <=t1 -> 1, <=t2 -> 2, <=t3 -> 3, <=t4 -> 4, else -> 5
-  const TH = [50, 120, 220, 380]; // tuned to avoid "everything is very_high" in dense downtown areas
-  const c = Math.max(0, Number(count || 0));
-  let score = 5;
-  if (c <= TH[0]) score = 1;
-  else if (c <= TH[1]) score = 2;
-  else if (c <= TH[2]) score = 3;
-  else if (c <= TH[3]) score = 4;
+  // Thresholds are for: 12 months / 500m radius counts.
+  // We intentionally make "high" and "very high" require many incidents,
+  // so that safe-ish neighborhoods do not all collapse into the top buckets.
+  const TH =
+    mode === "all" || mode === "unfiltered"
+      ? [80, 200, 450, 900]       // all crimes
+      : mode === "violent_serious"
+        ? [35, 90, 180, 320]      // violent + serious property/weapon
+        : [25, 60, 120, 200];     // violent_only (default)
 
-  const labelMap = { 1: "very_low", 2: "low", 3: "medium", 4: "high", 5: "very_high" };
-  return { score, label: labelMap[score], count: c, thresholds: TH };
+  let score = 1;
+  if (n >= TH[3]) score = 5;
+  else if (n >= TH[2]) score = 4;
+  else if (n >= TH[1]) score = 3;
+  else if (n >= TH[0]) score = 2;
+
+  const label =
+    score === 1 ? "very low" :
+    score === 2 ? "low" :
+    score === 3 ? "medium" :
+    score === 4 ? "high" : "very high";
+
+  return { score, label, bucket: score, thresholds: TH, mode, count: n };
 }
-
-
-
 
 function osmLabel(tags){
   if(!tags) return "";
