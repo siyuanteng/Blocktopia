@@ -64,6 +64,7 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
         </p>
         <textarea id="templateJson" placeholder="在这里粘贴 user message 模板 JSON..."></textarea>
         <p id="templateStatus" class="muted"></p>
+        <p id="contractsStatus" class="muted"></p>
       </div>
 
       <div class="card">
@@ -105,6 +106,7 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
 
         <strong class="small">已添加 Units</strong>
         <div class="units" id="unitList"></div>
+      <p id="geoStatus" class="muted"></p>
       </div>
     </div>
 
@@ -196,32 +198,54 @@ function removeUnitAtIndex(idx) {
   renderUnits();
 }
 
-async function geocodeUnitAtIndex(idx) {
-  if (!Number.isFinite(idx) || idx < 0 || idx >= units.length) return;
-  const u = units[idx];
-  const q = (u.address || u.unitId || "").trim();
-  if (!q) return;
+async function geocodeUnitAtIndex(i){
+  const u = units[i];
+  if(!u) return;
 
-  setStatus(`Geocoding unit: ${u.unitId || q} ...`, "info");
-  u.status = "geocoding...";
-  saveUnits();
-  renderUnits();
+  const q = buildGeocodeQuery({
+    name: u.buildingName || u.label || u.unitId || "",
+    address: u.address || "",
+    url: u.listingUrl || ""
+  });
 
-  try {
+  if(!q){
+    u.status = "geocode_error";
+    u.warnings = (u.warnings || []);
+    u.warnings.push("Geocode skipped: missing address/buildingName and no usable coordinates/maps link in listingUrl.");
+    renderUnits();
+    setStatus(geoStatusEl, `Geocode failed for ${u.unitId}: missing address/buildingName. Please paste a full street address, or a Google Maps link / lat,lon.`, "err");
+    return;
+  }
+
+  setStatus(geoStatusEl, `Geocoding ${u.unitId}...`, "info");
+
+  try{
+    const ll = parseLatLonFromText(q);
+    if(ll){
+      u.lat = ll.lat;
+      u.lon = ll.lon;
+      u.status = "geocoded";
+      renderUnits();
+      setStatus(geoStatusEl, `Geocode OK (from pasted coords): ${u.unitId} → ${ll.lat.toFixed(6)}, ${ll.lon.toFixed(6)}`, "ok");
+      return;
+    }
+
     const geo = await geocodeAddress(q);
     u.lat = geo.lat;
     u.lon = geo.lon;
-    u.geoStatus = "ok";
     u.status = "geocoded";
-    saveUnits();
+    u.warnings = (u.warnings || []);
+    if(geo.displayName) u.warnings.push(`Geocode: ${geo.displayName}`);
+    if(!u.address) u.address = q;
+
     renderUnits();
-    setStatus(`Geocode OK: ${geo.display_name}`, "ok");
-  } catch (err) {
-    u.geoStatus = "error";
+    setStatus(geoStatusEl, `Geocode OK: ${u.unitId} → ${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`, "ok");
+  }catch(e){
     u.status = "geocode_error";
-    saveUnits();
+    u.warnings = (u.warnings || []);
+    u.warnings.push(`Geocode error: ${String(e?.message || e)}`);
     renderUnits();
-    setStatus(`Geocode failed: ${err?.message || String(err)}`, "error");
+    setStatus(geoStatusEl, `Geocode error for ${u.unitId}: ${String(e?.message || e)}`, "err");
   }
 }
 
@@ -253,6 +277,7 @@ async function handleUnitListActionClick(ev) {
   const templateJsonEl = document.getElementById("templateJson");
   const templateStatusEl = document.getElementById("templateStatus");
 
+  const contractsStatusEl = document.getElementById("contractsStatus") || templateStatusEl;
   const listingUrlEl = document.getElementById("listingUrl");
   const unitAddressEl = document.getElementById("unitAddress");
   const unitLatEl = document.getElementById("unitLat");
@@ -265,6 +290,7 @@ async function handleUnitListActionClick(ev) {
   const destLonEl = document.getElementById("destLon");
   const destStatusEl = document.getElementById("destStatus");
 
+  const geoStatusEl = document.getElementById("geoStatus") || destStatusEl;
   const bStatusEl = document.getElementById("bStatus");
   const genStatusEl = document.getElementById("genStatus");
   const outputEl = document.getElementById("outputJson");
@@ -288,10 +314,12 @@ async function handleUnitListActionClick(ev) {
     return Math.random().toString(36).slice(2, 8);
   }
 
-  function setStatus(el, msg, kind="muted"){
-    el.textContent = msg;
-    el.className = kind;
-  }
+  function setStatus(elOrId, msg, kind="muted") {
+  const el = (typeof elOrId === "string") ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  el.textContent = (msg ?? "");
+  el.className = kind;
+}
 
   function overpassTurboLink(overpassQuery){
     try {
@@ -302,14 +330,46 @@ async function handleUnitListActionClick(ev) {
     }
   }
 
-  /* --------------------------- Contracts Loader --------------------------- */
+
+// URL + scope normalization (contract safety)
+function isValidHttpUrl(s) {
+  if (!s || typeof s !== "string") return false;
+  const t = s.trim();
+  return /^https?:\/\//i.test(t);
+}
+function sanitizeHttpUrlOrEmpty(s) {
+  if (!s || typeof s !== "string") return "";
+  const t = s.trim();
+  return isValidHttpUrl(t) ? t : "";
+}
+function normalizeSourceMeta(sm) {
+  const out = { ...(sm || {}) };
+  const rawUrl = (out.url ?? out.listingUrl ?? out.rawUrl ?? "").toString();
+  const clean = sanitizeHttpUrlOrEmpty(rawUrl);
+  if (!clean && rawUrl && rawUrl.trim()) {
+    out.note = out.note || rawUrl.trim();
+  }
+  out.url = clean; // contract: url is http/https or empty
+  return out;
+}
+
+// Hard scope guard: Chicago metro bounding box (approx). Prevents non-local evidence from polluting decisions.
+const CHICAGO_BOUNDS = { latMin: 41.60, latMax: 42.15, lonMin: -88.30, lonMax: -87.30 };
+function inChicagoBounds(lat, lon) {
+  const la = Number(lat), lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+  return la >= CHICAGO_BOUNDS.latMin && la <= CHICAGO_BOUNDS.latMax && lo >= CHICAGO_BOUNDS.lonMin && lo <= CHICAGO_BOUNDS.lonMax;
+}
+
+/* --------------------------- Contracts Loader --------------------------- */
 
   const CONTRACTS = {
-    loaded: false,
-    taskTypeRegistry: null,
-    evidenceIndexByTaskType: {},
-    pathsTried: {}
-  };
+  loaded: false,
+  taskTypeRegistry: null,
+  evidenceIndexByTaskType: {},
+  pathsTried: {},
+  errors: [],
+};
 
   // NOTE: This file lives at Evidence-pack/evidence-pack-extractor/index.html in the repo.
   // These fallbacks cover common dev-server roots.
@@ -325,6 +385,697 @@ async function handleUnitListActionClick(ev) {
       "/contracts/indexes/evidenceIndex.choose_rental.v1.json"
     ]
   };
+
+// Embedded fallback (generated from contract JSON).
+// Fetch is always preferred; embedded is only used when /contracts/* cannot be fetched
+// (e.g., opening via file:// or serving a subfolder as web root).
+const EMBEDDED_CONTRACTS = {
+  registry: {
+  "schemaVersion": "taskType.registry.v2",
+  "updatedAt": "2026-01-25",
+  "notes": "Authoritative defaults for taskType. Runtime may still override via decision_context.tasks[].* fields. Unknown taskTypes fall back to choose_generic.",
+  "defaults": {
+    "candidateEntityType": "entity",
+    "metricBundleIds": [],
+    "requiredTokenKeys": [],
+    "units": {
+      "currency": "USD",
+      "distance": "m",
+      "area": "sqft",
+      "time": "min",
+      "temperature": "F"
+    },
+    "timeWindow": {
+      "asOf": null,
+      "lookbackDays": null,
+      "start": null,
+      "end": null,
+      "timezone": "America/Chicago"
+    },
+    "scope": {
+      "geo": {
+        "country": null,
+        "region": null,
+        "city": null
+      },
+      "radiusMeters": null,
+      "domain": null
+    }
+  },
+  "taskTypes": {
+    "choose_generic": {
+      "label": "Choose among candidate entities",
+      "description": "Generic choice task. Expect decision_context.tasks[] to provide requiredTokenKeys/metricBundleIds if needed.",
+      "candidateEntityType": "entity",
+      "defaultMetricBundleIds": [],
+      "defaultRequiredTokenKeys": [],
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    },
+    "choose_rental": {
+      "label": "Choose rental unit",
+      "description": "Choose an apartment unit/building candidate based on safety, grocery, views, appliances, commute, and price tradeoffs.",
+      "candidateEntityType": "rental_unit",
+      "defaultMetricBundleIds": [
+        "mb_rental_core"
+      ],
+      "defaultRequiredTokenKeys": [
+        "safety.crime_risk_index",
+        "grocery.nearest_grocery_distance_m",
+        "view.open_view_score",
+        "appliance.gas_stove_bool",
+        "laundry.in_unit_wd_bool",
+        "commute.drive_time_to_union_station_min",
+        "price.total_monthly_cost_usd",
+        "size.livable_area_sqft"
+      ],
+      "defaultUnits": {
+        "currency": "USD",
+        "distance": "m",
+        "area": "sqft",
+        "time": "min"
+      },
+      "defaultTimeWindow": {
+        "lookbackDays": 365
+      },
+      "evidenceGuardrails": {
+        "geoRequired": false,
+        "defaultRadiusMeters": 1500,
+        "defaultLookbackDays": 365,
+        "allowedDomains": [
+          "official_listing",
+          "property_management",
+          "maps_directory",
+          "crime_stats",
+          "public_transit",
+          "community_forums"
+        ],
+        "mustBindEvidenceToEntityId": true
+      },
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 5,
+            "note": "Safety dominates rental decisions"
+          },
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 4,
+            "note": "Commute / time cost"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 3,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability factors"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    },
+    "compare_offers": {
+      "label": "Compare job/company offers",
+      "description": "Compare compensation, role fit, growth, visa/immigration support, and risk across offers.",
+      "candidateEntityType": "job_offer",
+      "defaultMetricBundleIds": [
+        "mb_offer_core"
+      ],
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    },
+    "choose_restaurant": {
+      "label": "Choose a restaurant",
+      "description": "Pick a restaurant for a meal considering distance, wait time, budget, cuisine, dietary constraints, and rating.",
+      "candidateEntityType": "restaurant",
+      "defaultMetricBundleIds": [
+        "mb_restaurant_core"
+      ],
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    },
+    "choose_pet_species": {
+      "label": "Choose a pet species",
+      "description": "Choose a pet species considering lifestyle fit, allergies, cost, maintenance, and housing constraints.",
+      "candidateEntityType": "pet_species",
+      "defaultMetricBundleIds": [
+        "mb_pet_core"
+      ],
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    }
+  },
+  "taskTypePatterns": [
+    {
+      "pattern": "^choose_.*$",
+      "fallback": "choose_generic",
+      "notes": "Any unknown choose_* taskType should be treated as choose_generic unless explicitly registered."
+    }
+  ],
+  "tokenSchema": {
+    "requiredFields": [
+      "severity"
+    ],
+    "defaults": {
+      "severity": 3
+    },
+    "severityRules": [
+      {
+        "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+        "severity": 5,
+        "note": "Financial impact"
+      },
+      {
+        "match": "^safety\\.|^crime\\.|^risk\\.",
+        "severity": 4,
+        "note": "Safety / risk"
+      },
+      {
+        "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+        "severity": 3,
+        "note": "Time / commute"
+      },
+      {
+        "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+        "severity": 2,
+        "note": "Convenience / access"
+      },
+      {
+        "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+        "severity": 3,
+        "note": "Liveability (view/noise/light)"
+      },
+      {
+        "match": ".*",
+        "severity": 3,
+        "note": "Fallback default"
+      }
+    ]
+  }
+},
+  evidenceIndex: {
+  "schemaVersion": "evidenceIndex.milestone-a.v1",
+  "updatedAt": "2026-01-22",
+  "taskType": "choose_rental",
+  "notes": "RAG-ready index for milestone-a evidence collection. This is NOT a decision artifact; it only defines what to fetch and how to normalize it.",
+  "canonicalUnits": {
+    "currency": "USD",
+    "distance": "m",
+    "area": "sqft",
+    "time": "min"
+  },
+  "evidenceDefinitions": [
+    {
+      "id": "e_listing_primary",
+      "label": "Official listing details",
+      "dimension": "price/amenities/layout",
+      "priority": 1,
+      "scope": {
+        "domain": "official_listing",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {
+        "currency": "USD",
+        "area": "sqft",
+        "time": "min",
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "price.base_rent_usd",
+          "type": "money",
+          "unit": "USD/month"
+        },
+        {
+          "key": "price.required_fees_usd",
+          "type": "money",
+          "unit": "USD/month"
+        },
+        {
+          "key": "size.livable_area_sqft",
+          "type": "number",
+          "unit": "sqft"
+        },
+        {
+          "key": "appliance.gas_stove_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "laundry.in_unit_wd_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "view.open_view_score",
+          "type": "score",
+          "unit": "0-100"
+        }
+      ],
+      "sourceStrategies": [
+        "user_shared_link",
+        "property_management_site",
+        "leasing_brochure_pdf"
+      ]
+    },
+    {
+      "id": "e_transit_commute_est",
+      "label": "Commute & transit estimates",
+      "dimension": "commute",
+      "priority": 2,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {
+        "time": "min",
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "commute.drive_time_to_union_station_min",
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "key": "commute.walk_time_to_grocery_min",
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "key": "transit.nearest_transit_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "google_maps",
+        "cta_gtfs",
+        "osm"
+      ]
+    },
+    {
+      "id": "e_crime_agg",
+      "label": "Crime/safety aggregated stats",
+      "dimension": "safety",
+      "priority": 3,
+      "scope": {
+        "domain": "crime_stats",
+        "geo": {
+          "country": "US",
+          "region": "IL",
+          "city": "Chicago"
+        },
+        "radiusMeters": 500
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "lookbackDays": 365
+      },
+      "slots": [
+        {
+          "key": "safety.crime_risk_index",
+          "type": "score",
+          "unit": "0-100"
+        },
+        {
+          "key": "safety.crime_count_12mo",
+          "type": "number",
+          "unit": "count"
+        }
+      ],
+      "sourceStrategies": [
+        "crime_data_portal",
+        "crime_map_provider",
+        "community_reports"
+      ]
+    },
+    {
+      "id": "e_osm_grocery",
+      "label": "Grocery proximity (OSM/Maps)",
+      "dimension": "grocery",
+      "priority": 4,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 1500
+      },
+      "units": {
+        "distance": "m",
+        "time": "min"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "grocery.nearest_grocery_distance_m",
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "key": "grocery.nearest_grocery_walk_time_min",
+          "type": "number",
+          "unit": "min"
+        }
+      ],
+      "sourceStrategies": [
+        "osm",
+        "google_places"
+      ]
+    },
+    {
+      "id": "e_osm_explore",
+      "label": "Neighborhood amenities",
+      "dimension": "amenities",
+      "priority": 5,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 2000
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "amenities.cafe_count_2km",
+          "type": "number",
+          "unit": "count"
+        },
+        {
+          "key": "amenities.park_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "osm"
+      ]
+    },
+    {
+      "id": "e_osm_parking",
+      "label": "Parking & mobility",
+      "dimension": "parking",
+      "priority": 6,
+      "scope": {
+        "domain": "maps_directory",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": 1500
+      },
+      "units": {
+        "distance": "m"
+      },
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "parking.garage_bool",
+          "type": "boolean"
+        },
+        {
+          "key": "parking.public_parking_distance_m",
+          "type": "number",
+          "unit": "m"
+        }
+      ],
+      "sourceStrategies": [
+        "osm",
+        "listing_primary"
+      ]
+    },
+    {
+      "id": "ue_001",
+      "label": "User-provided notes",
+      "dimension": "user_input",
+      "priority": 7,
+      "scope": {
+        "domain": "user_input",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {},
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "user_notes",
+          "type": "text"
+        }
+      ],
+      "sourceStrategies": [
+        "user_text"
+      ]
+    },
+    {
+      "id": "ue_002",
+      "label": "User-provided media",
+      "dimension": "user_input",
+      "priority": 8,
+      "scope": {
+        "domain": "user_input",
+        "geo": {
+          "country": null,
+          "region": null,
+          "city": null
+        },
+        "radiusMeters": null
+      },
+      "units": {},
+      "timeWindow": {
+        "asOf": null
+      },
+      "slots": [
+        {
+          "key": "user_media",
+          "type": "blob_ref"
+        }
+      ],
+      "sourceStrategies": [
+        "user_image",
+        "user_pdf"
+      ]
+    }
+  ],
+  "guardrails": {
+    "ragMustNotCreateOptions": true,
+    "ragMustNotOverrideCandidateEntityIds": true,
+    "mustAttachEntityIdToEvidence": true,
+    "normalizeUnitsToCanonical": true,
+    "dropEvidenceOnScopeMismatch": false,
+    "onScopeMismatch": "flag"
+  }
+},
+};
+
 
   async function fetchJSONWithFallback(pathList, label){
     let lastErr = null;
@@ -376,25 +1127,70 @@ async function handleUnitListActionClick(ev) {
     }
   }
 
-  async function loadContracts(){
+  async function loadContracts(force = false){
+  if(CONTRACTS.loaded && !force) return CONTRACTS;
+
+  CONTRACTS.loaded = false;
+  CONTRACTS.taskTypeRegistry = null;
+  CONTRACTS.evidenceIndexByTaskType = {};
+  CONTRACTS.pathsTried = {};
+  CONTRACTS.errors = [];
+
+  const fallbackMsg = (label, err) => {
+    const tried = CONTRACTS.pathsTried[label] || [];
+    CONTRACTS.errors.push(`${label} fetch failed; tried: ${tried.join(", ")}; err: ${String(err)}`);
+  };
+
+  // 1) taskType registry
+  try{
     const reg = await fetchJSONWithFallback(CONTRACT_PATHS.taskTypeRegistry, "taskType.registry.json");
     validateTaskTypeRegistry(reg);
-
-    const idx = await fetchJSONWithFallback(CONTRACT_PATHS.evidenceIndexChooseRental, "evidenceIndex.choose_rental.v1.json");
-    validateEvidenceIndex(idx);
-
-    assertContract(!!reg.taskTypes[idx.taskType], `evidenceIndex.taskType "${idx.taskType}" not found in taskType registry`);
-
     CONTRACTS.taskTypeRegistry = reg;
-    CONTRACTS.evidenceIndexByTaskType[idx.taskType] = idx;
-    CONTRACTS.loaded = true;
-
-    console.info("Contracts loaded", {
-      taskTypeRegistryFrom: CONTRACTS.pathsTried["taskType.registry.json"],
-      evidenceIndexFrom: CONTRACTS.pathsTried["evidenceIndex.choose_rental.v1.json"],
-      taskType: idx.taskType
-    });
+  }catch(e){
+    try{
+      validateTaskTypeRegistry(EMBEDDED_CONTRACTS.registry);
+      CONTRACTS.taskTypeRegistry = EMBEDDED_CONTRACTS.registry;
+      fallbackMsg("taskType.registry.json", e);
+    }catch(e2){
+      CONTRACTS.errors.push(`Embedded registry invalid: ${String(e2)}`);
+    }
   }
+
+  // 2) Evidence index (choose_rental)
+  let idx = null;
+  try{
+    idx = await fetchJSONWithFallback(CONTRACT_PATHS.evidenceIndexChooseRental, "evidenceIndex.choose_rental.v1.json");
+    validateEvidenceIndex(idx);
+  }catch(e){
+    try{
+      validateEvidenceIndex(EMBEDDED_CONTRACTS.evidenceIndex);
+      idx = EMBEDDED_CONTRACTS.evidenceIndex;
+      fallbackMsg("evidenceIndex.choose_rental.v1.json", e);
+    }catch(e2){
+      CONTRACTS.errors.push(`Embedded evidenceIndex invalid: ${String(e2)}`);
+    }
+  }
+
+  if(idx && idx.taskType){
+    CONTRACTS.evidenceIndexByTaskType[idx.taskType] = idx;
+  }
+
+  CONTRACTS.loaded = Boolean(CONTRACTS.taskTypeRegistry) && Object.keys(CONTRACTS.evidenceIndexByTaskType).length > 0;
+
+  if(CONTRACTS.loaded && CONTRACTS.errors.length === 0){
+    setStatus(contractsStatusEl, "Contracts loaded (live)", "ok");
+  }else if(CONTRACTS.loaded){
+    setStatus(
+      contractsStatusEl,
+      "Contracts loaded with embedded fallback. If this was unexpected, serve the repo root so /contracts/* is reachable (recommended: run http-server from repo root).",
+      "warn"
+    );
+  }else{
+    setStatus(contractsStatusEl, `Contracts load failed: ${CONTRACTS.errors.join(" | ")}`, "err");
+  }
+
+  return CONTRACTS;
+}
 
   function getEvidenceIndex(taskType){
     assertContract(CONTRACTS.loaded, "Contracts not loaded yet");
@@ -463,8 +1259,51 @@ function buildGeocodeQuery({ name, address, url }){
   const candidate = [a, u, n].find(v => v && (parseLatLonFromText(v) || /google\.[^\/]+\/maps/i.test(v)));
   if(candidate) return candidate.trim();
 
-  // Prefer a street address; fall back to building name
-  const base = a || n;
+  const inferFromUrl = (rawUrl) => {
+    if(!rawUrl) return "";
+    try{
+      const uu = new URL(rawUrl);
+      const segs = uu.pathname.split("/").filter(Boolean).slice(0, 8);
+
+      // Segment that looks like a street address, e.g. "1234-w-lake-st"
+      const addrSeg = segs.find(s =>
+        /\d{2,5}/.test(s) &&
+        /-/.test(s) &&
+        /[a-zA-Z]/.test(s) &&
+        !/^(apartments|homes|rentals|community|building|floorplans?)$/i.test(s)
+      );
+      if(addrSeg){
+        return addrSeg.replace(/-/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      // Otherwise use a slug-like segment as a weak proxy (better than "unit_...")
+      const slug = segs.find(s => s.includes("-") && /[a-zA-Z]/.test(s)) || "";
+      if(slug){
+        const cleaned = slug
+          .replace(/-/g, " ")
+          .replace(/\b(il|chicago)\b/ig, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        return cleaned;
+      }
+    }catch(e){
+      // ignore
+    }
+    return "";
+  };
+
+  const looksLikeUnitId = (s) => {
+    if(!s) return true;
+    const t = s.trim();
+    return /^unit[_-]/i.test(t) || /^unit\s*\d+/i.test(t) || /^option[_-]/i.test(t) || /^ta[_-]/i.test(t);
+  };
+
+  const inferred = inferFromUrl(u);
+
+  // Prefer a street address; then building name; then inferred from URL
+  let base = a || n;
+  if((!a) && (looksLikeUnitId(base) || base.length < 4) && inferred) base = inferred;
+  if(!base && inferred) base = inferred;
   if(!base) return "";
 
   // Heuristic: if city/state/zip missing, assume Chicago, IL
@@ -1270,6 +2109,43 @@ out center;
     }
 
     const out = [];
+
+// Always include a "listing" evidence derived from user-provided fields.
+const _unitId = u.id || u.unitId;
+out.push({
+  id: `e_listing_${_unitId}`,
+  entityId: _unitId,
+  entityType: "rental_unit",
+  purpose: "listing",
+  retrieval: { method: "user_provided", status: "ok" },
+  viewMode: "input",
+  contractOnly: false,
+  excerpts: [
+    { id: `x_listing_${_unitId}`, type: "text", content: `Listing fields: ${(u.title || "").trim()} | ${(u.address || "").trim()} | ${(u.listingUrl || "").trim()}`.trim() }
+  ],
+  factRefs: {
+    "unit.title": [`x_listing_${_unitId}`],
+    "unit.address": [`x_listing_${_unitId}`],
+    "unit.listing_url": [`x_listing_${_unitId}`]
+  },
+  sourceMeta: normalizeSourceMeta({
+    url: u.listingUrl || "",
+    listingUrl: u.listingUrl || null,
+    title: u.title || u.address || "Rental unit",
+    address: u.address || null,
+    lat: (typeof u.lat === "number" ? u.lat : null),
+    lon: (typeof u.lon === "number" ? u.lon : null)
+  }),
+  facts: {
+    "unit.title": u.title || null,
+    "unit.address": u.address || null,
+    "unit.lat": (typeof u.lat === "number" ? u.lat : null),
+    "unit.lon": (typeof u.lon === "number" ? u.lon : null),
+    "unit.listing_url": sanitizeHttpUrlOrEmpty(u.listingUrl || "")
+  },
+  summary: ""
+});
+
     for (const def of idx.evidenceDefinitions){
       const scope = resolveScope(def);
       const timeWindow = resolveTimeWindow(def);
@@ -1314,19 +2190,21 @@ out center;
         },
 
         excerpts: [],
-        factRefs: [],
+        factRefs: {},
 
-        sourceMeta: {
+        sourceMeta: normalizeSourceMeta({
+          url: u.listingUrl || "",
           listingUrl: u.listingUrl || null,
           address: u.address || null,
           lat: (typeof u.lat === "number" ? u.lat : null),
           lon: (typeof u.lon === "number" ? u.lon : null)
-        },
+        }),
 
         facts,
         summary: "",
         viewMode: "auto"
-      });
+      ,
+        contractOnly: true});
     }
     return out;
   }
@@ -1632,7 +2510,20 @@ function renderPoiDetails(title, list){
     u.status = "geocoding...";
     saveJSON(LS_UNITS, units);
     renderUnits();
-    const geo = await geocodeAddress(u.address || u.label || "");
+    const geoQuery = buildGeocodeQuery({
+        name: u.buildingName || u.label || u.unitId || "",
+        address: u.address || "",
+        url: u.listingUrl || ""
+      });
+      if(!geoQuery){
+        u.status = "geocode_error";
+        u.warnings = (u.warnings || []);
+        u.warnings.push("Auto-geocode failed: missing address/buildingName and no usable maps link/coords in listingUrl.");
+        setStatus(bStatusEl, `Milestone B failed: ${u.unitId} missing geocode inputs (need address or lat/lon).`, "err");
+        return;
+      }
+      const geo = await geocodeAddress(geoQuery);
+      if(!u.address) u.address = geoQuery;
     if (!geo.ok){
       u.status = "geocode_error";
       u.warnings.push(`Geocode failed: ${geo.error || "unknown"}`);
@@ -1641,6 +2532,16 @@ function renderPoiDetails(title, list){
       return;
     }
     u.lat = geo.lat; u.lon = geo.lon;
+  }
+
+
+  // Hard scope validation: Chicago-only for this milestone.
+  if (!inChicagoBounds(u.lat, u.lon)) {
+    u.status = "out_of_scope";
+    u.warnings.push(`Out of scope: (${Number(u.lat).toFixed(4)}, ${Number(u.lon).toFixed(4)}) is outside Chicago bounds.`);
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    return;
   }
 
   const lat = u.lat, lon = u.lon;
@@ -1824,9 +2725,13 @@ function renderPoiDetails(title, list){
 
   document.getElementById("autoFillB").addEventListener("click", async () => {
   if (!CONTRACTS.loaded) {
-    setStatus(bStatusEl, "Contracts not loaded. Please refresh and ensure /contracts/* files are reachable.", "error");
-    return;
-  }
+      // Try to (re)load contracts on-demand (supports embedded fallback).
+      try { await loadContracts(false); } catch(e) {}
+    }
+    if (!CONTRACTS.loaded) {
+      setStatus(bStatusEl, "Contracts not loaded. Serve the repo root so /contracts/* is reachable, or refresh to use embedded fallback.", "err");
+      return;
+    }
   if (!units.length) {
     alert("No units yet. Add at least one unit first.");
     return;
@@ -1950,8 +2855,31 @@ function renderPoiDetails(title, list){
         setFact(pk, "parking.garage_in_building_bool", u.metrics.garageInBuildingBool ?? null);
         setFact(pk, "parking.public_parking_distance_m", u.metrics.publicParkingDistanceM ?? null);
       }
+    // Normalize + filter contract-only placeholder evidence so it does not get treated as usable facts.
+    const _hasFacts = (ev) => {
+  const f = ev && ev.facts;
+  if (!f || typeof f !== "object") return false;
+  for (const k of Object.keys(f)) {
+    const v = f[k];
+    if (v == null) continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    if (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0) continue;
+    return true;
+  }
+  return false;
+};
 
-      all.push(...evs);
+    for (const ev of evs) {
+      ev.sourceMeta = normalizeSourceMeta(ev.sourceMeta || {});
+      if (_hasFacts(ev) && ev.contractOnly) ev.contractOnly = false;
+    }
+
+    for (const ev of evs) {
+      const hasFacts = _hasFacts(ev);
+      const isPurePlaceholder = !!ev.contractOnly && !hasFacts && (ev.retrieval?.method === "pending" || ev.retrieval?.status === "not_started");
+      if (isPurePlaceholder) continue;
+      all.push(ev);
+    }
     }
     return all;
   }
@@ -2014,6 +2942,13 @@ const inputTwinEvidences = [
     viewMode: "input"
   }
 ];
+
+// Normalize sourceMeta.url: only http/https allowed; otherwise empty (contract).
+for (const ev of inputTwinEvidences) {
+  ev.sourceMeta = normalizeSourceMeta(ev.sourceMeta || {});
+}
+
+
 
 // Fill facts from current template user_twin values (no hardcode)
 const uv = template.user_twin?.userValues || {};

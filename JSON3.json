@@ -25,20 +25,20 @@
       },
       "sceneTheme": "generic_task_area",
       "optionBlockIds": [
-        "option_ta_primary_unit_ncytpm",
-        "option_ta_primary_unit_uieefp",
-        "option_ta_primary_unit_x0dg4f",
-        "option_ta_primary_unit_y9fixa"
+        "option_ta_primary_unit_3esvms",
+        "option_ta_primary_unit_e7q90v",
+        "option_ta_primary_unit_jielsn",
+        "option_ta_primary_unit_qt8svm"
       ]
     }
   ],
   "blocks": [
     {
-      "id": "option_ta_primary_unit_ncytpm",
+      "id": "option_ta_primary_unit_3esvms",
       "taskAreaId": "ta_primary",
       "kind": "option",
-      "primaryEvidenceId": "e_listing_primary_unit_unit_ncytpm",
-      "title": "unit_ncytpm",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_3esvms",
+      "title": "triangle",
       "entityType": "rental_unit",
       "visualType": "place",
       "sceneTheme": "apt_unit_tile",
@@ -53,7 +53,7 @@
       },
       "tokens": [
         {
-          "id": "tok_ta_primary_unit_ncytpm_score_overall_fit",
+          "id": "tok_ta_primary_unit_3esvms_score_overall_fit",
           "metricKey": "score.overall_fit",
           "meterKey": "growth",
           "unit": "",
@@ -66,33 +66,35 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_money_total_monthly_cost",
+          "id": "tok_ta_primary_unit_3esvms_money_total_monthly_cost",
           "metricKey": "money.total_monthly_cost",
           "meterKey": "money",
           "unit": "usd_per_month",
           "kind": "number",
           "label": "月度总成本",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_time_commute_one_way",
+          "id": "tok_ta_primary_unit_3esvms_time_commute_one_way",
           "metricKey": "time.commute_one_way",
           "meterKey": "time",
           "unit": "minutes",
           "kind": "number",
           "label": "单程通勤",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_transport_nearest_transit_m",
+          "id": "tok_ta_primary_unit_3esvms_transport_nearest_transit_m",
           "metricKey": "transport.nearest_transit_m",
           "meterKey": "time",
           "unit": "meters",
@@ -105,7 +107,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_transport_parking_count_500m",
+          "id": "tok_ta_primary_unit_3esvms_transport_parking_count_500m",
           "metricKey": "transport.parking_count_500m",
           "meterKey": "convenience",
           "unit": "count",
@@ -119,7 +121,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_safety_night_walk_risk",
+          "id": "tok_ta_primary_unit_3esvms_safety_night_walk_risk",
           "metricKey": "safety.night_walk_risk",
           "meterKey": "safety",
           "unit": "",
@@ -133,7 +135,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_safety_crime_12mo_500m",
+          "id": "tok_ta_primary_unit_3esvms_safety_crime_12mo_500m",
           "metricKey": "safety.crime_12mo_500m",
           "meterKey": "safety",
           "unit": "count",
@@ -147,7 +149,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_convenience_nearest_grocery_m",
+          "id": "tok_ta_primary_unit_3esvms_convenience_nearest_grocery_m",
           "metricKey": "convenience.nearest_grocery_m",
           "meterKey": "convenience",
           "unit": "meters",
@@ -160,7 +162,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_convenience_grocery_count_800m",
+          "id": "tok_ta_primary_unit_3esvms_convenience_grocery_count_800m",
           "metricKey": "convenience.grocery_count_800m",
           "meterKey": "convenience",
           "unit": "count",
@@ -173,7 +175,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_explore_explore_count_800m",
+          "id": "tok_ta_primary_unit_3esvms_explore_explore_count_800m",
           "metricKey": "explore.explore_count_800m",
           "meterKey": "growth",
           "unit": "count",
@@ -186,7 +188,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_ncytpm_policy_pets",
+          "id": "tok_ta_primary_unit_3esvms_policy_pets",
           "metricKey": "policy.pets",
           "meterKey": "convenience",
           "unit": "",
@@ -214,11 +216,11 @@
       ]
     },
     {
-      "id": "option_ta_primary_unit_uieefp",
+      "id": "option_ta_primary_unit_e7q90v",
       "taskAreaId": "ta_primary",
       "kind": "option",
-      "primaryEvidenceId": "e_listing_primary_unit_unit_uieefp",
-      "title": "unit_uieefp",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_e7q90v",
+      "title": "400 East South Water Street",
       "entityType": "rental_unit",
       "visualType": "place",
       "sceneTheme": "apt_unit_tile",
@@ -233,7 +235,7 @@
       },
       "tokens": [
         {
-          "id": "tok_ta_primary_unit_uieefp_score_overall_fit",
+          "id": "tok_ta_primary_unit_e7q90v_score_overall_fit",
           "metricKey": "score.overall_fit",
           "meterKey": "growth",
           "unit": "",
@@ -246,33 +248,35 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_money_total_monthly_cost",
+          "id": "tok_ta_primary_unit_e7q90v_money_total_monthly_cost",
           "metricKey": "money.total_monthly_cost",
           "meterKey": "money",
           "unit": "usd_per_month",
           "kind": "number",
           "label": "月度总成本",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_time_commute_one_way",
+          "id": "tok_ta_primary_unit_e7q90v_time_commute_one_way",
           "metricKey": "time.commute_one_way",
           "meterKey": "time",
           "unit": "minutes",
           "kind": "number",
           "label": "单程通勤",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_transport_nearest_transit_m",
+          "id": "tok_ta_primary_unit_e7q90v_transport_nearest_transit_m",
           "metricKey": "transport.nearest_transit_m",
           "meterKey": "time",
           "unit": "meters",
@@ -285,7 +289,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_transport_parking_count_500m",
+          "id": "tok_ta_primary_unit_e7q90v_transport_parking_count_500m",
           "metricKey": "transport.parking_count_500m",
           "meterKey": "convenience",
           "unit": "count",
@@ -299,7 +303,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_safety_night_walk_risk",
+          "id": "tok_ta_primary_unit_e7q90v_safety_night_walk_risk",
           "metricKey": "safety.night_walk_risk",
           "meterKey": "safety",
           "unit": "",
@@ -313,7 +317,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_safety_crime_12mo_500m",
+          "id": "tok_ta_primary_unit_e7q90v_safety_crime_12mo_500m",
           "metricKey": "safety.crime_12mo_500m",
           "meterKey": "safety",
           "unit": "count",
@@ -327,7 +331,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_convenience_nearest_grocery_m",
+          "id": "tok_ta_primary_unit_e7q90v_convenience_nearest_grocery_m",
           "metricKey": "convenience.nearest_grocery_m",
           "meterKey": "convenience",
           "unit": "meters",
@@ -340,7 +344,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_convenience_grocery_count_800m",
+          "id": "tok_ta_primary_unit_e7q90v_convenience_grocery_count_800m",
           "metricKey": "convenience.grocery_count_800m",
           "meterKey": "convenience",
           "unit": "count",
@@ -353,7 +357,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_explore_explore_count_800m",
+          "id": "tok_ta_primary_unit_e7q90v_explore_explore_count_800m",
           "metricKey": "explore.explore_count_800m",
           "meterKey": "growth",
           "unit": "count",
@@ -366,7 +370,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_uieefp_policy_pets",
+          "id": "tok_ta_primary_unit_e7q90v_policy_pets",
           "metricKey": "policy.pets",
           "meterKey": "convenience",
           "unit": "",
@@ -394,11 +398,11 @@
       ]
     },
     {
-      "id": "option_ta_primary_unit_x0dg4f",
+      "id": "option_ta_primary_unit_jielsn",
       "taskAreaId": "ta_primary",
       "kind": "option",
-      "primaryEvidenceId": "e_listing_primary_unit_unit_x0dg4f",
-      "title": "unit_x0dg4f",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_jielsn",
+      "title": "reed",
       "entityType": "rental_unit",
       "visualType": "place",
       "sceneTheme": "apt_unit_tile",
@@ -413,7 +417,7 @@
       },
       "tokens": [
         {
-          "id": "tok_ta_primary_unit_x0dg4f_score_overall_fit",
+          "id": "tok_ta_primary_unit_jielsn_score_overall_fit",
           "metricKey": "score.overall_fit",
           "meterKey": "growth",
           "unit": "",
@@ -426,33 +430,35 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_money_total_monthly_cost",
+          "id": "tok_ta_primary_unit_jielsn_money_total_monthly_cost",
           "metricKey": "money.total_monthly_cost",
           "meterKey": "money",
           "unit": "usd_per_month",
           "kind": "number",
           "label": "月度总成本",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_time_commute_one_way",
+          "id": "tok_ta_primary_unit_jielsn_time_commute_one_way",
           "metricKey": "time.commute_one_way",
           "meterKey": "time",
           "unit": "minutes",
           "kind": "number",
           "label": "单程通勤",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_transport_nearest_transit_m",
+          "id": "tok_ta_primary_unit_jielsn_transport_nearest_transit_m",
           "metricKey": "transport.nearest_transit_m",
           "meterKey": "time",
           "unit": "meters",
@@ -465,7 +471,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_transport_parking_count_500m",
+          "id": "tok_ta_primary_unit_jielsn_transport_parking_count_500m",
           "metricKey": "transport.parking_count_500m",
           "meterKey": "convenience",
           "unit": "count",
@@ -479,7 +485,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_safety_night_walk_risk",
+          "id": "tok_ta_primary_unit_jielsn_safety_night_walk_risk",
           "metricKey": "safety.night_walk_risk",
           "meterKey": "safety",
           "unit": "",
@@ -493,7 +499,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_safety_crime_12mo_500m",
+          "id": "tok_ta_primary_unit_jielsn_safety_crime_12mo_500m",
           "metricKey": "safety.crime_12mo_500m",
           "meterKey": "safety",
           "unit": "count",
@@ -507,7 +513,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_convenience_nearest_grocery_m",
+          "id": "tok_ta_primary_unit_jielsn_convenience_nearest_grocery_m",
           "metricKey": "convenience.nearest_grocery_m",
           "meterKey": "convenience",
           "unit": "meters",
@@ -520,7 +526,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_convenience_grocery_count_800m",
+          "id": "tok_ta_primary_unit_jielsn_convenience_grocery_count_800m",
           "metricKey": "convenience.grocery_count_800m",
           "meterKey": "convenience",
           "unit": "count",
@@ -533,7 +539,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_explore_explore_count_800m",
+          "id": "tok_ta_primary_unit_jielsn_explore_explore_count_800m",
           "metricKey": "explore.explore_count_800m",
           "meterKey": "growth",
           "unit": "count",
@@ -546,7 +552,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_x0dg4f_policy_pets",
+          "id": "tok_ta_primary_unit_jielsn_policy_pets",
           "metricKey": "policy.pets",
           "meterKey": "convenience",
           "unit": "",
@@ -574,11 +580,11 @@
       ]
     },
     {
-      "id": "option_ta_primary_unit_y9fixa",
+      "id": "option_ta_primary_unit_qt8svm",
       "taskAreaId": "ta_primary",
       "kind": "option",
-      "primaryEvidenceId": "e_listing_primary_unit_unit_y9fixa",
-      "title": "unit_y9fixa",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_qt8svm",
+      "title": "2",
       "entityType": "rental_unit",
       "visualType": "place",
       "sceneTheme": "apt_unit_tile",
@@ -593,7 +599,7 @@
       },
       "tokens": [
         {
-          "id": "tok_ta_primary_unit_y9fixa_score_overall_fit",
+          "id": "tok_ta_primary_unit_qt8svm_score_overall_fit",
           "metricKey": "score.overall_fit",
           "meterKey": "growth",
           "unit": "",
@@ -606,33 +612,35 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_money_total_monthly_cost",
+          "id": "tok_ta_primary_unit_qt8svm_money_total_monthly_cost",
           "metricKey": "money.total_monthly_cost",
           "meterKey": "money",
           "unit": "usd_per_month",
           "kind": "number",
           "label": "月度总成本",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_time_commute_one_way",
+          "id": "tok_ta_primary_unit_qt8svm_time_commute_one_way",
           "metricKey": "time.commute_one_way",
           "meterKey": "time",
           "unit": "minutes",
           "kind": "number",
           "label": "单程通勤",
-          "type": "cost",
+          "type": "risk",
           "value": null,
           "confidence": 0.1,
           "evidenceRefs": [],
-          "violations": []
+          "violations": [],
+          "severity": 5
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_transport_nearest_transit_m",
+          "id": "tok_ta_primary_unit_qt8svm_transport_nearest_transit_m",
           "metricKey": "transport.nearest_transit_m",
           "meterKey": "time",
           "unit": "meters",
@@ -645,7 +653,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_transport_parking_count_500m",
+          "id": "tok_ta_primary_unit_qt8svm_transport_parking_count_500m",
           "metricKey": "transport.parking_count_500m",
           "meterKey": "convenience",
           "unit": "count",
@@ -659,7 +667,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_safety_night_walk_risk",
+          "id": "tok_ta_primary_unit_qt8svm_safety_night_walk_risk",
           "metricKey": "safety.night_walk_risk",
           "meterKey": "safety",
           "unit": "",
@@ -673,7 +681,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_safety_crime_12mo_500m",
+          "id": "tok_ta_primary_unit_qt8svm_safety_crime_12mo_500m",
           "metricKey": "safety.crime_12mo_500m",
           "meterKey": "safety",
           "unit": "count",
@@ -687,7 +695,7 @@
           "severity": 3
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_convenience_nearest_grocery_m",
+          "id": "tok_ta_primary_unit_qt8svm_convenience_nearest_grocery_m",
           "metricKey": "convenience.nearest_grocery_m",
           "meterKey": "convenience",
           "unit": "meters",
@@ -700,7 +708,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_convenience_grocery_count_800m",
+          "id": "tok_ta_primary_unit_qt8svm_convenience_grocery_count_800m",
           "metricKey": "convenience.grocery_count_800m",
           "meterKey": "convenience",
           "unit": "count",
@@ -713,7 +721,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_explore_explore_count_800m",
+          "id": "tok_ta_primary_unit_qt8svm_explore_explore_count_800m",
           "metricKey": "explore.explore_count_800m",
           "meterKey": "growth",
           "unit": "count",
@@ -726,7 +734,7 @@
           "violations": []
         },
         {
-          "id": "tok_ta_primary_unit_y9fixa_policy_pets",
+          "id": "tok_ta_primary_unit_qt8svm_policy_pets",
           "metricKey": "policy.pets",
           "meterKey": "convenience",
           "unit": "",
@@ -757,31 +765,31 @@
   "edges": [],
   "evidence": [
     {
-      "id": "e_listing_primary_unit_unit_ncytpm",
+      "id": "e_listing_primary_unit_unit_3esvms",
       "sourceMeta": {
         "title": "Official listing details",
-        "url": "400 E South Water St"
+        "url": "triangle"
       }
     },
     {
-      "id": "e_listing_primary_unit_unit_uieefp",
+      "id": "e_listing_primary_unit_unit_e7q90v",
       "sourceMeta": {
         "title": "Official listing details",
-        "url": "The reed"
+        "url": "400 East South Water Street"
       }
     },
     {
-      "id": "e_listing_primary_unit_unit_x0dg4f",
+      "id": "e_listing_primary_unit_unit_jielsn",
       "sourceMeta": {
         "title": "Official listing details",
-        "url": "Nema"
+        "url": "reed"
       }
     },
     {
-      "id": "e_listing_primary_unit_unit_y9fixa",
+      "id": "e_listing_primary_unit_unit_qt8svm",
       "sourceMeta": {
         "title": "Official listing details",
-        "url": "Triangle"
+        "url": "2"
       }
     }
   ]

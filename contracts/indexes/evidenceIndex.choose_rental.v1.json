@@ -1,330 +1,354 @@
 {
-  "schemaVersion": "evidenceIndex.choose_rental.v1",
-  "updatedAt": "2026-01-22",
-  "taskType": "choose_rental",
-  "notes": "RAG-ready evidence index for choose_rental. Defines what to fetch and how to normalize it. Not a decision artifact.",
-  "canonicalUnits": {
-    "currency": "USD",
-    "distance": "m",
-    "area": "sqft",
-    "time": "min"
+  "schemaVersion": "taskType.registry.v2",
+  "updatedAt": "2026-01-25",
+  "notes": "Authoritative defaults for taskType. Runtime may still override via decision_context.tasks[].* fields. Unknown taskTypes fall back to choose_generic.",
+  "defaults": {
+    "candidateEntityType": "entity",
+    "metricBundleIds": [],
+    "requiredTokenKeys": [],
+    "units": {
+      "currency": "USD",
+      "distance": "m",
+      "area": "sqft",
+      "time": "min",
+      "temperature": "F"
+    },
+    "timeWindow": {
+      "asOf": null,
+      "lookbackDays": null,
+      "start": null,
+      "end": null,
+      "timezone": "America/Chicago"
+    },
+    "scope": {
+      "geo": {
+        "country": null,
+        "region": null,
+        "city": null
+      },
+      "radiusMeters": null,
+      "domain": null
+    }
   },
-  "evidenceDefinitions": [
-    {
-      "id": "e_listing_primary",
-      "label": "Official listing details",
-      "dimension": "price/amenities/layout",
-      "priority": 1,
-      "scope": {
-        "domain": "official_listing",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
+  "taskTypes": {
+    "choose_generic": {
+      "label": "Choose among candidate entities",
+      "description": "Generic choice task. Expect decision_context.tasks[] to provide requiredTokenKeys/metricBundleIds if needed.",
+      "candidateEntityType": "entity",
+      "defaultMetricBundleIds": [],
+      "defaultRequiredTokenKeys": [],
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
         },
-        "radiusMeters": null
-      },
-      "units": {
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    },
+    "choose_rental": {
+      "label": "Choose rental unit",
+      "description": "Choose an apartment unit/building candidate based on safety, grocery, views, appliances, commute, and price tradeoffs.",
+      "candidateEntityType": "rental_unit",
+      "defaultMetricBundleIds": [
+        "mb_rental_core"
+      ],
+      "defaultRequiredTokenKeys": [
+        "safety.crime_risk_index",
+        "grocery.nearest_grocery_distance_m",
+        "view.open_view_score",
+        "appliance.gas_stove_bool",
+        "laundry.in_unit_wd_bool",
+        "commute.drive_time_to_union_station_min",
+        "price.total_monthly_cost_usd",
+        "size.livable_area_sqft"
+      ],
+      "defaultUnits": {
         "currency": "USD",
-        "area": "sqft",
-        "time": "min",
-        "distance": "m"
-      },
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "price.base_rent_usd",
-          "type": "money",
-          "unit": "USD/month"
-        },
-        {
-          "key": "price.required_fees_usd",
-          "type": "money",
-          "unit": "USD/month"
-        },
-        {
-          "key": "size.livable_area_sqft",
-          "type": "number",
-          "unit": "sqft"
-        },
-        {
-          "key": "appliance.gas_stove_bool",
-          "type": "boolean"
-        },
-        {
-          "key": "laundry.in_unit_wd_bool",
-          "type": "boolean"
-        },
-        {
-          "key": "view.open_view_score",
-          "type": "score",
-          "unit": "0-100"
-        }
-      ],
-      "sourceStrategies": [
-        "user_shared_link",
-        "property_management_site",
-        "leasing_brochure_pdf"
-      ]
-    },
-    {
-      "id": "e_transit_commute_est",
-      "label": "Commute & transit estimates",
-      "dimension": "commute",
-      "priority": 2,
-      "scope": {
-        "domain": "maps_directory",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
-        },
-        "radiusMeters": null
-      },
-      "units": {
-        "time": "min",
-        "distance": "m"
-      },
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "commute.drive_time_to_union_station_min",
-          "type": "number",
-          "unit": "min"
-        },
-        {
-          "key": "commute.walk_time_to_grocery_min",
-          "type": "number",
-          "unit": "min"
-        },
-        {
-          "key": "transit.nearest_transit_distance_m",
-          "type": "number",
-          "unit": "m"
-        }
-      ],
-      "sourceStrategies": [
-        "google_maps",
-        "cta_gtfs",
-        "osm"
-      ]
-    },
-    {
-      "id": "e_crime_agg",
-      "label": "Crime/safety aggregated stats",
-      "dimension": "safety",
-      "priority": 3,
-      "scope": {
-        "domain": "crime_stats",
-        "geo": {
-          "country": "US",
-          "region": "IL",
-          "city": "Chicago"
-        },
-        "radiusMeters": 500
-      },
-      "units": {
-        "distance": "m"
-      },
-      "timeWindow": {
-        "lookbackDays": 365
-      },
-      "slots": [
-        {
-          "key": "safety.crime_risk_index",
-          "type": "score",
-          "unit": "0-100"
-        },
-        {
-          "key": "safety.crime_count_12mo",
-          "type": "number",
-          "unit": "count"
-        }
-      ],
-      "sourceStrategies": [
-        "crime_data_portal",
-        "crime_map_provider",
-        "community_reports"
-      ]
-    },
-    {
-      "id": "e_osm_grocery",
-      "label": "Grocery proximity (OSM/Maps)",
-      "dimension": "grocery",
-      "priority": 4,
-      "scope": {
-        "domain": "maps_directory",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
-        },
-        "radiusMeters": 1500
-      },
-      "units": {
         "distance": "m",
+        "area": "sqft",
         "time": "min"
       },
-      "timeWindow": {
-        "asOf": null
+      "defaultTimeWindow": {
+        "lookbackDays": 365
       },
-      "slots": [
-        {
-          "key": "grocery.nearest_grocery_distance_m",
-          "type": "number",
-          "unit": "m"
+      "evidenceGuardrails": {
+        "geoRequired": false,
+        "defaultRadiusMeters": 1500,
+        "defaultLookbackDays": 365,
+        "allowedDomains": [
+          "official_listing",
+          "property_management",
+          "maps_directory",
+          "crime_stats",
+          "public_transit",
+          "community_forums"
+        ],
+        "mustBindEvidenceToEntityId": true
+      },
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
         },
-        {
-          "key": "grocery.nearest_grocery_walk_time_min",
-          "type": "number",
-          "unit": "min"
-        }
-      ],
-      "sourceStrategies": [
-        "osm",
-        "google_places"
-      ]
+        "severityRules": [
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 5,
+            "note": "Safety dominates rental decisions"
+          },
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 4,
+            "note": "Commute / time cost"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 3,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability factors"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
     },
-    {
-      "id": "e_osm_explore",
-      "label": "Neighborhood amenities",
-      "dimension": "amenities",
-      "priority": 5,
-      "scope": {
-        "domain": "maps_directory",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
-        },
-        "radiusMeters": 2000
-      },
-      "units": {
-        "distance": "m"
-      },
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "amenities.cafe_count_2km",
-          "type": "number",
-          "unit": "count"
-        },
-        {
-          "key": "amenities.park_distance_m",
-          "type": "number",
-          "unit": "m"
-        }
+    "compare_offers": {
+      "label": "Compare job/company offers",
+      "description": "Compare compensation, role fit, growth, visa/immigration support, and risk across offers.",
+      "candidateEntityType": "job_offer",
+      "defaultMetricBundleIds": [
+        "mb_offer_core"
       ],
-      "sourceStrategies": [
-        "osm"
-      ]
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
     },
-    {
-      "id": "e_osm_parking",
-      "label": "Parking & mobility",
-      "dimension": "parking",
-      "priority": 6,
-      "scope": {
-        "domain": "maps_directory",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
-        },
-        "radiusMeters": 1500
-      },
-      "units": {
-        "distance": "m"
-      },
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "parking.garage_bool",
-          "type": "boolean"
-        },
-        {
-          "key": "parking.public_parking_distance_m",
-          "type": "number",
-          "unit": "m"
-        }
+    "choose_restaurant": {
+      "label": "Choose a restaurant",
+      "description": "Pick a restaurant for a meal considering distance, wait time, budget, cuisine, dietary constraints, and rating.",
+      "candidateEntityType": "restaurant",
+      "defaultMetricBundleIds": [
+        "mb_restaurant_core"
       ],
-      "sourceStrategies": [
-        "osm",
-        "listing_primary"
-      ]
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
+        },
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
     },
-    {
-      "id": "ue_001",
-      "label": "User-provided notes",
-      "dimension": "user_input",
-      "priority": 7,
-      "scope": {
-        "domain": "user_input",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
-        },
-        "radiusMeters": null
-      },
-      "units": {},
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "user_notes",
-          "type": "text"
-        }
+    "choose_pet_species": {
+      "label": "Choose a pet species",
+      "description": "Choose a pet species considering lifestyle fit, allergies, cost, maintenance, and housing constraints.",
+      "candidateEntityType": "pet_species",
+      "defaultMetricBundleIds": [
+        "mb_pet_core"
       ],
-      "sourceStrategies": [
-        "user_text"
-      ]
-    },
-    {
-      "id": "ue_002",
-      "label": "User-provided media",
-      "dimension": "user_input",
-      "priority": 8,
-      "scope": {
-        "domain": "user_input",
-        "geo": {
-          "country": null,
-          "region": null,
-          "city": null
+      "tokenSchema": {
+        "requiredFields": [
+          "severity"
+        ],
+        "defaults": {
+          "severity": 3
         },
-        "radiusMeters": null
-      },
-      "units": {},
-      "timeWindow": {
-        "asOf": null
-      },
-      "slots": [
-        {
-          "key": "user_media",
-          "type": "blob_ref"
-        }
-      ],
-      "sourceStrategies": [
-        "user_image",
-        "user_pdf"
-      ]
+        "severityRules": [
+          {
+            "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+            "severity": 5,
+            "note": "Financial impact"
+          },
+          {
+            "match": "^safety\\.|^crime\\.|^risk\\.",
+            "severity": 4,
+            "note": "Safety / risk"
+          },
+          {
+            "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+            "severity": 3,
+            "note": "Time / commute"
+          },
+          {
+            "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+            "severity": 2,
+            "note": "Convenience / access"
+          },
+          {
+            "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+            "severity": 3,
+            "note": "Liveability (view/noise/light)"
+          },
+          {
+            "match": ".*",
+            "severity": 3,
+            "note": "Fallback default"
+          }
+        ]
+      }
+    }
+  },
+  "taskTypePatterns": [
+    {
+      "pattern": "^choose_.*$",
+      "fallback": "choose_generic",
+      "notes": "Any unknown choose_* taskType should be treated as choose_generic unless explicitly registered."
     }
   ],
-  "guardrails": {
-    "ragMustNotCreateOptions": true,
-    "ragMustNotOverrideCandidateEntityIds": true,
-    "mustAttachEntityIdToEvidence": true,
-    "normalizeUnitsToCanonical": true,
-    "dropEvidenceOnScopeMismatch": false,
-    "onScopeMismatch": "flag"
+  "tokenSchema": {
+    "requiredFields": [
+      "severity"
+    ],
+    "defaults": {
+      "severity": 3
+    },
+    "severityRules": [
+      {
+        "match": "^money\\.|^price\\.|^rent\\.|^cost\\.",
+        "severity": 5,
+        "note": "Financial impact"
+      },
+      {
+        "match": "^safety\\.|^crime\\.|^risk\\.",
+        "severity": 4,
+        "note": "Safety / risk"
+      },
+      {
+        "match": "^commute\\.|^time\\.|^drive\\.|^transit\\.",
+        "severity": 3,
+        "note": "Time / commute"
+      },
+      {
+        "match": "^grocery\\.|^amenity\\.|^walk\\.|^access\\.",
+        "severity": 2,
+        "note": "Convenience / access"
+      },
+      {
+        "match": "^view\\.|^noise\\.|^sun\\.|^light\\.",
+        "severity": 3,
+        "note": "Liveability (view/noise/light)"
+      },
+      {
+        "match": ".*",
+        "severity": 3,
+        "note": "Fallback default"
+      }
+    ]
   }
 }

@@ -1,0 +1,820 @@
+{
+  "version": "worldgraph.v2",
+  "world": {
+    "type": "grid_map_isometric"
+  },
+  "regions": [
+    {
+      "id": "region_default",
+      "label": "Chicago Area",
+      "biome": "urban",
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "sceneTheme": "city_standard"
+    }
+  ],
+  "taskAreas": [
+    {
+      "id": "ta_primary",
+      "regionId": "region_default",
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "sceneTheme": "generic_task_area",
+      "optionBlockIds": [
+        "option_ta_primary_unit_3esvms",
+        "option_ta_primary_unit_e7q90v",
+        "option_ta_primary_unit_jielsn",
+        "option_ta_primary_unit_qt8svm"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "option_ta_primary_unit_3esvms",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_3esvms",
+      "title": "triangle",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 0
+      },
+      "pos": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_3esvms_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_3esvms_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_e7q90v",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_e7q90v",
+      "title": "400 East South Water Street",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 1
+      },
+      "pos": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_e7q90v_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_e7q90v_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_jielsn",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_jielsn",
+      "title": "reed",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 2
+      },
+      "pos": {
+        "x": 2,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_jielsn_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_jielsn_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "option_ta_primary_unit_qt8svm",
+      "taskAreaId": "ta_primary",
+      "kind": "option",
+      "primaryEvidenceId": "e_listing_primary_unit_unit_qt8svm",
+      "title": "2",
+      "entityType": "rental_unit",
+      "visualType": "place",
+      "sceneTheme": "apt_unit_tile",
+      "grid": {
+        "row": 0,
+        "col": 3
+      },
+      "pos": {
+        "x": 3,
+        "y": 0,
+        "z": 0
+      },
+      "tokens": [
+        {
+          "id": "tok_ta_primary_unit_qt8svm_score_overall_fit",
+          "metricKey": "score.overall_fit",
+          "meterKey": "growth",
+          "unit": "",
+          "kind": "score_1_100",
+          "label": "生活匹配度",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_money_total_monthly_cost",
+          "metricKey": "money.total_monthly_cost",
+          "meterKey": "money",
+          "unit": "usd_per_month",
+          "kind": "number",
+          "label": "月度总成本",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_time_commute_one_way",
+          "metricKey": "time.commute_one_way",
+          "meterKey": "time",
+          "unit": "minutes",
+          "kind": "number",
+          "label": "单程通勤",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 5
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_transport_nearest_transit_m",
+          "metricKey": "transport.nearest_transit_m",
+          "meterKey": "time",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近轨道/地铁站距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_transport_parking_count_500m",
+          "metricKey": "transport.parking_count_500m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "500m内停车点数量（OSM/POI）",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_safety_night_walk_risk",
+          "metricKey": "safety.night_walk_risk",
+          "meterKey": "safety",
+          "unit": "",
+          "kind": "score_1_5",
+          "label": "夜路安全风险",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_safety_crime_12mo_500m",
+          "metricKey": "safety.crime_12mo_500m",
+          "meterKey": "safety",
+          "unit": "count",
+          "kind": "number",
+          "label": "近12个月500m内案件数",
+          "type": "risk",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_convenience_nearest_grocery_m",
+          "metricKey": "convenience.nearest_grocery_m",
+          "meterKey": "convenience",
+          "unit": "meters",
+          "kind": "number",
+          "label": "最近Grocery距离",
+          "type": "cost",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_convenience_grocery_count_800m",
+          "metricKey": "convenience.grocery_count_800m",
+          "meterKey": "convenience",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内Grocery数量",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_explore_explore_count_800m",
+          "metricKey": "explore.explore_count_800m",
+          "meterKey": "growth",
+          "unit": "count",
+          "kind": "number",
+          "label": "800m内探索点数量（餐厅+公园+博物馆）",
+          "type": "return",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        },
+        {
+          "id": "tok_ta_primary_unit_qt8svm_policy_pets",
+          "metricKey": "policy.pets",
+          "meterKey": "convenience",
+          "unit": "",
+          "kind": "policy",
+          "label": "宠物政策",
+          "type": "lever",
+          "value": null,
+          "confidence": 0.1,
+          "evidenceRefs": [],
+          "violations": [],
+          "severity": 3
+        }
+      ],
+      "checks": [
+        {
+          "constraintId": "c_budget",
+          "metricKey": "money.total_monthly_cost",
+          "status": "unknown"
+        },
+        {
+          "constraintId": "c_commute",
+          "metricKey": "time.commute_one_way",
+          "status": "unknown"
+        }
+      ]
+    }
+  ],
+  "edges": [],
+  "evidence": [
+    {
+      "id": "e_listing_primary_unit_unit_3esvms",
+      "sourceMeta": {
+        "title": "Official listing details",
+        "url": "",
+        "note": "triangle"
+      }
+    },
+    {
+      "id": "e_listing_primary_unit_unit_e7q90v",
+      "sourceMeta": {
+        "title": "Official listing details",
+        "url": "",
+        "note": "400 East South Water Street"
+      }
+    },
+    {
+      "id": "e_listing_primary_unit_unit_jielsn",
+      "sourceMeta": {
+        "title": "Official listing details",
+        "url": "",
+        "note": "reed"
+      }
+    },
+    {
+      "id": "e_listing_primary_unit_unit_qt8svm",
+      "sourceMeta": {
+        "title": "Official listing details",
+        "url": "",
+        "note": "2"
+      }
+    }
+  ]
+}
