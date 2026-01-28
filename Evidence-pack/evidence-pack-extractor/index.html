@@ -371,6 +371,12 @@ function inChicagoBounds(lat, lon) {
   errors: [],
 };
 
+  function getContracts() {
+    if (!CONTRACTS.loaded) throw new Error("Contracts not loaded. Please refresh and ensure /contracts/* files are reachable.");
+    return CONTRACTS;
+  }
+
+
   // NOTE: This file lives at Evidence-pack/evidence-pack-extractor/index.html in the repo.
   // These fallbacks cover common dev-server roots.
   const CONTRACT_PATHS = {
@@ -1501,41 +1507,75 @@ function crimeWhereClause(mode) {
   return ` AND primary_type IN (${quoted})`;
 }
 
-
-
   async function overpass(query){
   // Overpass can be slow / rate-limited from browser. Keep Milestone B responsive:
-  // - short timeout per endpoint
-  // - try at most first 2 endpoints
-  // - throw so caller can downgrade to warning
-  const endpoints = OVERPASS_ENDPOINTS.slice(0, 2);
-  let lastErr = null;
+  // - serialize calls + minimum gap to reduce 429
+  // - retry w/ exponential backoff on 429/5xx
+  // - try a couple endpoints
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-  for (const endpoint of endpoints){
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 12000);
+  // global gate
+  if (!window.__OVERPASS_GATE) window.__OVERPASS_GATE = { lastAt: 0, chain: Promise.resolve() };
+  const gate = window.__OVERPASS_GATE;
 
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-        body: "data=" + encodeURIComponent(query)
-      });
-      clearTimeout(t);
+  const run = async () => {
+    const endpoints = OVERPASS_ENDPOINTS.slice(0, 2);
+    let lastErr = null;
 
-      if (!res.ok) {
-        lastErr = new Error(`Overpass HTTP ${res.status}`);
-        continue;
+    for (const endpoint of endpoints){
+      for (let attempt = 0; attempt < 3; attempt++){
+        // min gap between any two Overpass requests
+        const now = Date.now();
+        const minGap = 900;
+        const waitGap = Math.max(0, minGap - (now - gate.lastAt));
+        if (waitGap) await sleep(waitGap);
+
+        // backoff on retries
+        if (attempt > 0) {
+          const backoff = Math.min(8000, 600 * (2 ** (attempt - 1))) + Math.floor(Math.random()*250);
+          await sleep(backoff);
+        }
+
+        gate.lastAt = Date.now();
+
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 15000);
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            signal: ctrl.signal,
+            headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+            body: "data=" + encodeURIComponent(query)
+          });
+          clearTimeout(t);
+
+          if (res.ok) {
+            const data = await res.json();
+            return { endpoint, data };
+          }
+
+          // Retry on rate-limit / transient errors
+          if (res.status === 429 || res.status === 504 || res.status === 503 || res.status === 502) {
+            lastErr = new Error(`Overpass HTTP ${res.status}`);
+            continue;
+          }
+
+          // Hard fail for other 4xx
+          const txt = await res.text().catch(() => '');
+          throw new Error(`Overpass HTTP ${res.status}: ${txt}`);
+        } catch (e){
+          clearTimeout(t);
+          lastErr = e;
+          // try again (or next endpoint)
+        }
       }
-      const data = await res.json();
-      return { endpoint, data };
-    } catch (e){
-      clearTimeout(t);
-      lastErr = e;
     }
-  }
-  throw lastErr || new Error("Overpass failed");
+    throw lastErr || new Error("Overpass failed");
+  };
+
+  // serialize executions via promise chain
+  gate.chain = gate.chain.then(run, run);
+  return gate.chain;
 }
 
 async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode = "violent_only") {
@@ -1550,10 +1590,11 @@ async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode =
 
   // Socrata can be picky about timestamp literal formats; try multiple.
   const startISOFormats = [
-    start.toISOString(),                                // 2025-01-24T04:35:25.692Z
-    start.toISOString().replace(/\.\d{3}Z$/, "Z"),      // 2025-01-24T04:35:25Z
-    start.toISOString().slice(0, 19) + "Z",              // 2025-01-24T04:35:25Z (no ms)
-    start.toISOString().slice(0, 10)                     // 2025-01-24
+    // Prefer formats that Socrata reliably accepts (no trailing 'Z' timezone).
+    start.toISOString().slice(0, 19),                                // 2025-01-24T04:35:25 (no ms)
+    start.toISOString().replace(/Z$/, "").replace(/\.\d{3}$/, ""), // 2025-01-24T04:35:25
+    start.toISOString().replace(/Z$/, ""),                    // 2025-01-24T04:35:25.692
+    start.toISOString().slice(0, 10)                                 // 2025-01-24
   ];
 
   const whereAttempts = [];
@@ -2789,99 +2830,317 @@ function renderPoiDetails(title, list){
   // =========================
   // Generate user message (A + B)
   // =========================
-  function buildEvidenceForAllUnits(){
-    const idx = getEvidenceIndex("choose_rental");
+  function buildEvidenceForAllUnits(units, template) {
+    // Contract-safe evidence builder with:
+    // - metricKey canonicalization (legacy -> canonical)
+    // - URL sanitization (http/https only)
+    // - Chicagoland bounds guard
+    // - de-dup by evidence.id
+    // - avoid "empty skeleton" evidence being treated as usable facts
+    const taskType = (template?.decision_context?.tasks?.[0]?.taskType) || "choose_rental";
+    const contracts = getContracts();
 
-    const all = [];
-    for (const u of units){
-      const evs = makeEvidenceSkeletonsForUnit(u);
+    const requiredKeys = new Set(
+      (template?.decision_context?.tasks || [])
+        .flatMap(t => Array.isArray(t.requiredTokenKeys) ? t.requiredTokenKeys : [])
+        .filter(Boolean)
+    );
 
-      // Index by evidenceTypeId (authoritative).
-      const byType = {};
-      for (const ev of evs){
-        const typeId = ev?.contract?.evidenceTypeId;
-        if (typeId) byType[typeId] = ev;
+    // Canonical metric keys (match requiredTokenKeys in template / system contract).
+    const CANON_MAP = {
+      // legacy -> canonical
+      "safety.crime_count_12mo": "safety.crime_12mo_500m",
+      "safety.crime_risk_index": "safety.night_walk_risk",
+      "grocery.nearest_grocery_distance_m": "grocery.nearest_grocery_m",
+      "transit.closest_transit_distance_m": "transport.nearest_transit_m",
+      "parking.parking_count_500m": "transport.parking_count_500m",
+      "commute.time_one_way_min": "time.commute_one_way",
+      "amenities.explore_top10": "explore.explore_top10",
+      "amenities.parks_top5": "explore.parks_top5",
+      "transit.top_transit_routes": "transport.transit_top5",
+      "parking.top_parking_lots": "transport.parking_top5",
+    };
+    const canonKey = (k) => CANON_MAP[k] || k;
+
+    const toNumOrNull = (x) => { const n = Number(x); return Number.isFinite(n) ? n : null; };
+
+    const evidenceIndex = contracts?.evidenceIndexByTaskType?.[taskType] || contracts?.evidenceIndex || null;
+    const defs = new Map((evidenceIndex?.evidenceDefinitions || []).map(d => [d.id, d]));
+
+    // Build an empty evidence object from a definition (slots created from contract, then canonicalized).
+    function makeEvidenceFromDef(defId, u) {
+      const def = defs.get(defId);
+      if (!def) return null;
+
+      const id = `e_${u.id}_${def.id}`;
+      const facts = {};
+      const factRefs = {};
+      const excerpts = [];
+
+      for (const slot of (def.slots || [])) {
+        const k = canonKey(slot.key);
+        if (!(k in facts)) {
+          facts[k] = null;
+          factRefs[k] = [];
+        }
       }
 
-      // Helper to safely set a fact only if it's part of the contract slots.
-      function setFact(ev, key, value){
-        if (!ev || !ev.facts || typeof ev.facts !== "object") return;
-        if (!(key in ev.facts)) return;
-        ev.facts[key] = value;
-      }
+      const ev = {
+        id,
+        entityId: u.id,
+        entityType: (def.entityType || "rental_unit"),
+        evidenceTypeId: def.id,
+        purpose: def.purpose || "fact_source",
+        priority: def.priority || "medium",
+        retrievalMethod: def.retrievalMethod || "manual",
+        sourceMeta: normalizeSourceMeta({ url: "", title: "", address: u.address || "", note: "" }),
+        facts,
+        factRefs,
+        excerpts,
+        status: "not_started",
+        updatedAt: nowIso()
+      };
 
-      // Fill listing basics from known unit fields (everything else stays null until you parse listing pages).
-      const listing = byType["e_listing_primary"];
-      if (listing){
-        setFact(listing, "unit.address", u.address || null);
-        // Optional: if you later add these fields to the unit form or listing parser, these will auto-fill.
-        if ("unit.has_in_unit_wd_bool" in listing.facts) setFact(listing, "unit.has_in_unit_wd_bool", null);
-        if ("unit.has_gas_stove_bool" in listing.facts) setFact(listing, "unit.has_gas_stove_bool", null);
+      // Allow required keys to be present even if the contract index is behind; only for requiredTokenKeys.
+      // This keeps the WorldCompiler binding stable.
+      function ensureSlot(key) {
+        const k = canonKey(key);
+        if (!(k in ev.facts) && requiredKeys.has(k)) {
+          ev.facts[k] = null;
+          ev.factRefs[k] = [];
+        }
       }
+      for (const k of requiredKeys) ensureSlot(k);
 
-      // Transit
-      const transit = byType["e_transit_commute_est"];
-      if (transit && u.metrics){
-        setFact(transit, "transit.commute_minutes_drive", u.metrics.driveCommuteMin ?? null);
-        setFact(transit, "transit.commute_minutes_transit", u.metrics.transitCommuteMin ?? null);
-        setFact(transit, "transit.nearest_transit_stop_distance_m", u.metrics.nearestTransitStopDistanceM ?? null);
-      }
-
-      // Safety
-      const safety = byType["e_safety_crime_proxy"];
-      if (safety && u.metrics){
-        setFact(safety, "safety.crime_count_12mo", u.metrics.crimeCount12mo ?? null);
-        setFact(safety, "safety.crime_risk_index", u.metrics.crimeRiskIndex ?? null);
-        setFact(safety, "safety.night_walk_risk_1_5", u.metrics.nightWalkRisk15 ?? null);
-      }
-
-      // Grocery
-      const gro = byType["e_osm_grocery_nearby"];
-      if (gro && u.metrics){
-        setFact(gro, "grocery.nearest_grocery_distance_m", u.metrics.nearestGroceryDistanceM ?? null);
-        setFact(gro, "grocery.nearest_grocery_walk_minutes", u.metrics.nearestGroceryWalkMin ?? null);
-      }
-
-      // Amenities
-      const am = byType["e_osm_amenities_basic"];
-      if (am && u.metrics){
-        setFact(am, "amenities.cafe_count_2km", u.metrics.cafeCount2km ?? null);
-        setFact(am, "amenities.nearest_park_distance_m", u.metrics.nearestParkDistanceM ?? null);
-      }
-
-      // Parking
-      const pk = byType["e_osm_parking_nearby"];
-      if (pk && u.metrics){
-        setFact(pk, "parking.garage_in_building_bool", u.metrics.garageInBuildingBool ?? null);
-        setFact(pk, "parking.public_parking_distance_m", u.metrics.publicParkingDistanceM ?? null);
-      }
-    // Normalize + filter contract-only placeholder evidence so it does not get treated as usable facts.
-    const _hasFacts = (ev) => {
-  const f = ev && ev.facts;
-  if (!f || typeof f !== "object") return false;
-  for (const k of Object.keys(f)) {
-    const v = f[k];
-    if (v == null) continue;
-    if (Array.isArray(v) && v.length === 0) continue;
-    if (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0) continue;
-    return true;
-  }
-  return false;
-};
-
-    for (const ev of evs) {
-      ev.sourceMeta = normalizeSourceMeta(ev.sourceMeta || {});
-      if (_hasFacts(ev) && ev.contractOnly) ev.contractOnly = false;
+      return ev;
     }
 
-    for (const ev of evs) {
-      const hasFacts = _hasFacts(ev);
-      const isPurePlaceholder = !!ev.contractOnly && !hasFacts && (ev.retrieval?.method === "pending" || ev.retrieval?.status === "not_started");
-      if (isPurePlaceholder) continue;
-      all.push(ev);
+    function addExcerpt(ev, { title, text, url, meta }) {
+      if (!text || !String(text).trim()) return null;
+      const exId = `ex_${shortId()}_${shortId()}`;
+      const sourceMeta = normalizeSourceMeta({ url: url || "", title: title || "", address: "", note: "" });
+      if (meta && typeof meta === "object") sourceMeta.note = (sourceMeta.note ? (sourceMeta.note + " | ") : "") + JSON.stringify(meta);
+      ev.excerpts.push({
+        id: exId,
+        title: title || "",
+        text: String(text),
+        sourceMeta,
+      });
+      return exId;
     }
+
+    function setFact(ev, key, value, excerptId) {
+      const k = canonKey(key);
+      if (!(k in ev.facts)) return; // contract slot not available, and not required
+      ev.facts[k] = value;
+      if (excerptId) {
+        if (!Array.isArray(ev.factRefs[k])) ev.factRefs[k] = [];
+        ev.factRefs[k].push(excerptId);
+      }
     }
-    return all;
+
+    function summarizeTopList(list, max = 10) {
+      if (!Array.isArray(list) || list.length === 0) return "";
+      const sliced = list.slice(0, max);
+      // Accept {name, distanceM} or strings
+      return sliced.map(it => {
+        if (typeof it === "string") return it;
+        if (it && typeof it === "object") {
+          const name = it.name || it.label || it.title || "POI";
+          const d = Number(it.distanceM);
+          return Number.isFinite(d) ? `${name} (${Math.round(d)}m)` : String(name);
+        }
+        return String(it);
+      }).join(" | ");
+    }
+
+    function finalize(ev) {
+      const nonNullFacts = Object.values(ev.facts || {}).filter(v => v !== null && v !== undefined && v !== "").length;
+      const totalSlots = Object.keys(ev.facts || {}).length;
+      const nonEmptyEx = (ev.excerpts || []).filter(ex => ex?.text && String(ex.text).trim()).length;
+
+      ev.coverage = {
+        factsFilled: nonNullFacts,
+        factsTotal: totalSlots,
+        excerptsCount: nonEmptyEx,
+        completeness: totalSlots ? Math.round((nonNullFacts / totalSlots) * 100) / 100 : 0
+      };
+
+      // Status: usable only if it has at least one filled fact.
+      if (nonNullFacts > 0) ev.status = "filled";
+      else ev.status = "contract_only";
+
+      return ev;
+    }
+
+    const outById = new Map();
+
+    for (const u of (units || [])) {
+      // Listing evidence (always keep)
+      const eListing = makeEvidenceFromDef("e_listing", u) || makeEvidenceFromDef("e_unit_listing", u);
+      if (eListing) {
+        eListing.retrievalMethod = "manual";
+        eListing.purpose = "fact_source";
+        eListing.sourceMeta = normalizeSourceMeta({
+          url: (u.url || u.listingUrl || ""),
+          title: (u.name || u.label || "Listing"),
+          address: (u.address || ""),
+          note: ""
+        });
+
+        const exId = addExcerpt(eListing, {
+          title: "Listing snapshot",
+          text: [
+            u.name ? `Name: ${u.name}` : null,
+            u.address ? `Address: ${u.address}` : null,
+            (u.lat != null && u.lon != null) ? `Lat/Lon: ${u.lat}, ${u.lon}` : null,
+            u.url ? `URL: ${u.url}` : null
+          ].filter(Boolean).join("\n"),
+          url: u.url || ""
+        });
+
+        // Optional price fields if present
+        setFact(eListing, "price.base_rent_usd", toNumOrNull(u.rentUsd ?? u.baseRentUsd), exId);
+        setFact(eListing, "price.required_fees_usd", toNumOrNull(u.requiredFeesUsd), exId);
+        setFact(eListing, "price.total_estimate_usd", toNumOrNull(u.totalEstimateUsd), exId);
+
+        outById.set(eListing.id, finalize(eListing));
+      }
+
+      // Guard: only build geo-based evidence if coords are within Chicagoland bounds
+      const hasCoords = Number.isFinite(Number(u.lat)) && Number.isFinite(Number(u.lon));
+      const inBounds = hasCoords ? inChicagoBounds(Number(u.lat), Number(u.lon)) : false;
+
+      // For safety: if out of bounds, keep listing only.
+      if (!inBounds) continue;
+
+      const m = u.metrics || {};
+      const poi = u.poiLists || {};
+      const cov = u.poiCoverage || {};
+
+      // Crime (Socrata)
+      const eCrime = makeEvidenceFromDef("e_crime_socrata", u);
+      if (eCrime) {
+        const exId = addExcerpt(eCrime, {
+          title: "Chicago Crime (violent/serious) query result",
+          text: [
+            Number.isFinite(m.crimeCount12mo500m) ? `Count (12mo, 500m): ${m.crimeCount12mo500m}` : null,
+            Number.isFinite(m.crimeNightRiskLevel) ? `Night walk risk (1–5): ${m.crimeNightRiskLevel}` : null,
+            m.crimeQueryWhere ? `SOQL: ${m.crimeQueryWhere}` : null,
+          ].filter(Boolean).join("\n"),
+          url: m.crimeQueryUrl || ""
+        });
+
+        setFact(eCrime, "safety.crime_12mo_500m", toNumOrNull(m.crimeCount12mo500m), exId);
+        setFact(eCrime, "safety.night_walk_risk", toNumOrNull(m.crimeNightRiskLevel), exId);
+
+        // Drop if empty
+        const f = finalize(eCrime);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Grocery (OSM)
+      const eGrocery = makeEvidenceFromDef("e_grocery_osm", u);
+      if (eGrocery) {
+        const exId = addExcerpt(eGrocery, {
+          title: "OSM grocery query result",
+          text: [
+            Number.isFinite(m.nearestGroceryM) ? `Nearest grocery: ${Math.round(m.nearestGroceryM)}m` : null,
+            Number.isFinite(m.groceryCount800m) ? `Grocery count (800m): ${m.groceryCount800m}` : null,
+            cov.grocery ? `Coverage: ${JSON.stringify(cov.grocery)}` : null,
+            poi.grocery ? `Top groceries: ${summarizeTopList(poi.grocery, 10)}` : null,
+          ].filter(Boolean).join("\n"),
+          url: m.osmGroceryQueryUrl || m.osmOverpassUrl || ""
+        });
+
+        setFact(eGrocery, "grocery.nearest_grocery_m", toNumOrNull(m.nearestGroceryM), exId);
+        setFact(eGrocery, "grocery.grocery_count_800m", toNumOrNull(m.groceryCount800m), exId);
+
+        const f = finalize(eGrocery);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Explore (OSM)
+      const eExplore = makeEvidenceFromDef("e_explore_osm", u);
+      if (eExplore) {
+        const exId = addExcerpt(eExplore, {
+          title: "OSM explore query result",
+          text: [
+            Number.isFinite(m.exploreCount800m) ? `Explore count (800m): ${m.exploreCount800m}` : null,
+            cov.explore ? `Coverage: ${JSON.stringify(cov.explore)}` : null,
+            poi.explore ? `Top explore: ${summarizeTopList(poi.explore, 10)}` : null,
+          ].filter(Boolean).join("\n"),
+          url: m.osmExploreQueryUrl || m.osmOverpassUrl || ""
+        });
+
+        setFact(eExplore, "explore.explore_count_800m", toNumOrNull(m.exploreCount800m), exId);
+        setFact(eExplore, "explore.explore_top10", poi.explore ? summarizeTopList(poi.explore, 10) : null, exId);
+
+        const f = finalize(eExplore);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Transit (OSM)
+      const eTransit = makeEvidenceFromDef("e_transit_osm", u);
+      if (eTransit) {
+        const exId = addExcerpt(eTransit, {
+          title: "OSM transit query result",
+          text: [
+            Number.isFinite(m.nearestTransitM) ? `Nearest transit: ${Math.round(m.nearestTransitM)}m` : null,
+            cov.transit ? `Coverage: ${JSON.stringify(cov.transit)}` : null,
+            poi.transit ? `Top transit stops: ${summarizeTopList(poi.transit, 10)}` : null,
+          ].filter(Boolean).join("\n"),
+          url: m.osmTransitQueryUrl || m.osmOverpassUrl || ""
+        });
+
+        setFact(eTransit, "transport.nearest_transit_m", toNumOrNull(m.nearestTransitM), exId);
+        setFact(eTransit, "transport.transit_top5", poi.transit ? summarizeTopList(poi.transit, 5) : null, exId);
+
+        const f = finalize(eTransit);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Parking (OSM)
+      const eParking = makeEvidenceFromDef("e_parking_osm", u);
+      if (eParking) {
+        const exId = addExcerpt(eParking, {
+          title: "OSM parking query result",
+          text: [
+            Number.isFinite(m.parkingCount500m) ? `Parking count (500m): ${m.parkingCount500m}` : null,
+            cov.parking ? `Coverage: ${JSON.stringify(cov.parking)}` : null,
+            poi.parking ? `Top parking: ${summarizeTopList(poi.parking, 10)}` : null,
+          ].filter(Boolean).join("\n"),
+          url: m.osmParkingQueryUrl || m.osmOverpassUrl || ""
+        });
+
+        setFact(eParking, "transport.parking_count_500m", toNumOrNull(m.parkingCount500m), exId);
+        setFact(eParking, "transport.parking_top5", poi.parking ? summarizeTopList(poi.parking, 5) : null, exId);
+
+        const f = finalize(eParking);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Commute (estimate)
+      const eCommute = makeEvidenceFromDef("e_commute_estimate", u);
+      if (eCommute) {
+        const exId = addExcerpt(eCommute, {
+          title: "Commute estimate",
+          text: [
+            Number.isFinite(m.commuteOneWayMin) ? `One-way commute (min): ${m.commuteOneWayMin}` : null,
+            m.commuteTo ? `To: ${m.commuteTo}` : null,
+            m.commuteMode ? `Mode: ${m.commuteMode}` : null,
+          ].filter(Boolean).join("\n"),
+          url: ""
+        });
+
+        setFact(eCommute, "time.commute_one_way", toNumOrNull(m.commuteOneWayMin), exId);
+
+        const f = finalize(eCommute);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+    }
+
+    return Array.from(outById.values());
   }
 
   document.getElementById("generate").addEventListener("click", () => {
@@ -2966,7 +3225,7 @@ if (uv["preference.explore_weight"]?.value != null) {
 }
 
 // 1) Per-unit evidences (listing + transit + crime + grocery + explore + parking)
-const perUnitEvidences = buildEvidenceForAllUnits();
+const perUnitEvidences = buildEvidenceForAllUnits(units, template);
 
 // 2) Final evidence pack = input-twin evidences + per-unit evidences
 template.evidence_pack.evidence = [...inputTwinEvidences, ...perUnitEvidences];
