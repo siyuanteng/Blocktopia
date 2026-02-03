@@ -91,6 +91,14 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
           建议每个 unit 填一个地址（更稳定）；如果你已经知道经纬度也可以直接填。
         </p>
         <input id="listingUrl" placeholder="Listing URL（必填）" />
+<div class="grid2" style="margin-top:8px;">
+  <input id="unitBaseRent" placeholder="Base rent USD（可选）" />
+  <input id="unitRequiredFees" placeholder="Required fees USD/月（可选）" />
+</div>
+<div class="grid2" style="margin-top:8px;">
+  <input id="unitPetRent" placeholder="Pet rent USD/月（可选）" />
+  <input id="unitPetFee" placeholder="Pet fee/deposit USD（一次性，可选）" />
+</div>
         <input id="unitAddress" placeholder="Unit 地址（推荐填：例如 Arkadia West Loop, Chicago, IL）" style="margin-top:8px;" />
         <div class="grid2" style="margin-top:8px;">
           <input id="unitLat" placeholder="lat（可选）" />
@@ -164,6 +172,43 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
     } catch { return fallback; }
   }
 
+
+
+  // Convert any value to a finite number, otherwise null.
+  // Accepts numbers or strings like "$2,345", "2345.67", "1,200/mo".
+  function toNumOrNull(v){
+    if (v === null || v === undefined) return null;
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    if (typeof v === "string"){
+      const s = v.trim();
+      if (!s) return null;
+      const m = s.replace(/,/g,"").match(/-?\d+(?:\.\d+)?/);
+      if (!m) return null;
+      const n = Number(m[0]);
+      return Number.isFinite(n) ? n : null;
+    }
+    return null;
+  }
+
+  // Summarize a list of POIs or strings into a short label list.
+  function summarizeTopList(list, max=10){
+    if (!Array.isArray(list) || list.length === 0) return "";
+    const names = list.map(item => {
+      if (item == null) return null;
+      if (typeof item === "string") return item.trim();
+      if (typeof item === "number") return String(item);
+      if (typeof item === "object"){
+        const s = (item.name || item.title || item.label || item.id || "");
+        return s ? String(s).trim() : null;
+      }
+      return null;
+    }).filter(Boolean);
+    if (names.length === 0) return "";
+    const top = names.slice(0, max);
+    return top.join(", ") + (names.length > max ? ` (+${names.length - max} more)` : "");
+  }
+
+
 function saveUnits() {
   saveJSON(LS_UNITS, units);
 }
@@ -172,7 +217,17 @@ function saveUnits() {
     if(!Array.isArray(units)) return [];
     for(const u of units){
       if(!u || typeof u !== "object") continue;
-      if(!u.metrics || typeof u.metrics !== "object") continue;
+
+      // Ensure stable IDs
+      if(!u.unitId) u.unitId = `unit_${shortId()}`;
+      if(!u.id) u.id = u.unitId;
+
+      // Normalize shape
+      if(!u.metrics || typeof u.metrics !== "object" || Array.isArray(u.metrics)) u.metrics = {};
+      if(!Array.isArray(u.warnings)) u.warnings = [];
+      if(!u.poiLists || typeof u.poiLists !== "object") u.poiLists = {};
+      if(!u.poiCoverage || typeof u.poiCoverage !== "object") u.poiCoverage = {};
+
       const mm = u.metrics;
 
       // Migrate legacy object-shaped risk metrics into numeric + label fields.
@@ -187,9 +242,29 @@ function saveUnits() {
           }
         }
       }
+
+      // Backfill metrics that evidence builder expects (legacy -> canonical)
+      if(mm.crimeCount12mo500m != null && mm.crimeCount12mo500m === mm.crimeCount500m){
+        // no-op
+      }
+      if(mm.crimeNightRiskLevel == null){
+        mm.crimeNightRiskLevel = toNumOrNull(mm.nightRisk ?? mm.nightWalkRisk15 ?? mm.nightWalkRisk);
+      }
+      if(mm.crimeQueryUrl == null && mm.crimeEvidenceUrl) mm.crimeQueryUrl = mm.crimeEvidenceUrl;
+      if(mm.crimeQueryWhere == null && mm.crimeWhere) mm.crimeQueryWhere = mm.crimeWhere;
+
+      if(mm.commuteOneWayMin == null){
+        mm.commuteOneWayMin = toNumOrNull(mm.commuteMin ?? mm.driveCommuteMin);
+      }
+
+      if(mm.osmGroceryQueryUrl == null && mm.groceryQueryLink) mm.osmGroceryQueryUrl = mm.groceryQueryLink;
+      if(mm.osmExploreQueryUrl == null && mm.exploreQueryLink) mm.osmExploreQueryUrl = mm.exploreQueryLink;
+      if(mm.osmTransitQueryUrl == null && mm.transitQueryLink) mm.osmTransitQueryUrl = mm.transitQueryLink;
+      if(mm.osmParkingQueryUrl == null && mm.parkingQueryLink) mm.osmParkingQueryUrl = mm.parkingQueryLink;
     }
     return units;
   }
+
 
 function removeUnitAtIndex(idx) {
   if (!Number.isFinite(idx) || idx < 0 || idx >= units.length) return;
@@ -279,6 +354,10 @@ async function handleUnitListActionClick(ev) {
 
   const contractsStatusEl = document.getElementById("contractsStatus") || templateStatusEl;
   const listingUrlEl = document.getElementById("listingUrl");
+  const unitBaseRentEl = document.getElementById("unitBaseRent");
+  const unitRequiredFeesEl = document.getElementById("unitRequiredFees");
+  const unitPetRentEl = document.getElementById("unitPetRent");
+  const unitPetFeeEl = document.getElementById("unitPetFee");
   const unitAddressEl = document.getElementById("unitAddress");
   const unitLatEl = document.getElementById("unitLat");
   const unitLonEl = document.getElementById("unitLon");
@@ -368,6 +447,7 @@ function inChicagoBounds(lat, lon) {
   taskTypeRegistry: null,
   evidenceIndexByTaskType: {},
   pathsTried: {},
+  pathsSelected: {},
   errors: [],
 };
 
@@ -1090,7 +1170,9 @@ const EMBEDDED_CONTRACTS = {
         const res = await fetch(p, { headers: { "Accept": "application/json" } });
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         const j = await res.json();
-        CONTRACTS.pathsTried[label] = p;
+        if (!Array.isArray(CONTRACTS.pathsTried[label])) CONTRACTS.pathsTried[label] = [];
+        CONTRACTS.pathsTried[label].push(p);
+        CONTRACTS.pathsSelected[label] = p;
         return j;
       }catch(e){
         lastErr = e;
@@ -2512,12 +2594,36 @@ function renderPoiDetails(title, list){
     const lat = unitLatEl.value.trim() ? Number(unitLatEl.value.trim()) : null;
     const lon = unitLonEl.value.trim() ? Number(unitLonEl.value.trim()) : null;
 
+
+    // Money inputs (allow "$2,600" etc.)
+    const baseRentUsd = _toNumOrNull(unitBaseRentEl?.value);
+    const requiredFeesUsd = _toNumOrNull(unitRequiredFeesEl?.value);
+    const petRentMonthly = _toNumOrNull(unitPetRentEl?.value);
+    const petFeeOneTime = _toNumOrNull(unitPetFeeEl?.value);
+
+    let totalMonthlyCost = null;
+    if (baseRentUsd != null) {
+      const fees = requiredFeesUsd || 0;
+      const pr = petRentMonthly || 0;
+      const pf = petFeeOneTime || 0;
+      totalMonthlyCost = Math.round(baseRentUsd + fees + pr + (pf / 12));
+    }
+
     units.unshift({
+      id: unitId,
       unitId,
       listingUrl,
       address: address || "",
       lat: Number.isFinite(lat) ? lat : null,
       lon: Number.isFinite(lon) ? lon : null,
+
+      // Manual money inputs (optional)
+      baseRentUsd,
+      requiredFeesUsd,
+      petRentMonthly,
+      petFeeOneTime,
+      totalMonthlyCost,
+
       metrics: null,
       status: "ready"
     });
@@ -2527,6 +2633,10 @@ function renderPoiDetails(title, list){
     unitAddressEl.value = "";
     unitLatEl.value = "";
     unitLonEl.value = "";
+    if (unitBaseRentEl) unitBaseRentEl.value = "";
+    if (unitRequiredFeesEl) unitRequiredFeesEl.value = "";
+    if (unitPetRentEl) unitPetRentEl.value = "";
+    if (unitPetFeeEl) unitPetFeeEl.value = "";
     renderUnits();
   });
 
@@ -2540,7 +2650,235 @@ function renderPoiDetails(title, list){
   // =========================
   // Milestone B: Auto-fill metrics
   // =========================
-  async function fillOneUnit(u){
+  
+// =========================
+// Listing URL enrichment (rent / fees / pet policy) via jina.ai text proxy
+// =========================
+function _toNumOrNull(x){
+  if (x === null || x === undefined) return null;
+  if (typeof x === "number") return Number.isFinite(x) ? x : null;
+  const s = String(x).trim();
+  if (!s) return null;
+  // Allow inputs like "$2,600", "2600/mo", "2,600.00"
+  const cleaned = s.replace(/[,\s]+/g, "").replace(/\$/g, "");
+  const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function _hasHttpUrl(url){
+  return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+}
+
+function _toJinaUrl(url){
+  const u = url.trim();
+  if (u.startsWith("https://")) return "https://r.jina.ai/https://" + u.slice("https://".length);
+  if (u.startsWith("http://"))  return "https://r.jina.ai/http://"  + u.slice("http://".length);
+  return null;
+}
+
+async function fetchTextViaJina(url, { timeoutMs = 15000 } = {}){
+  if (!_hasHttpUrl(url)) return null;
+  const jinaUrl = _toJinaUrl(url);
+  if (!jinaUrl) return null;
+
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try{
+    const res = await fetch(jinaUrl, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`jina fetch failed: HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function _extractUsdCandidates(text){
+  const out = [];
+  const reMoney = /\$\s*([0-9]{1,2}(?:,[0-9]{3})+|[0-9]{3,5})(?:\.\d{2})?/g;
+  let m;
+  while ((m = reMoney.exec(text)) !== null){
+    const raw = m[1].replace(/,/g, "");
+    const val = Number(raw);
+    if (!Number.isFinite(val)) continue;
+    if (val < 200 || val > 20000) continue;
+    const idx = m.index;
+    const ctx = text.slice(Math.max(0, idx - 80), Math.min(text.length, idx + 80)).toLowerCase();
+    out.push({ val, idx, ctx });
+  }
+  return out;
+}
+
+function _pickBestBaseRent(cands){
+  let best = null;
+  for (const c of cands){
+    if (c.val < 800 || c.val > 8000) continue;
+    let s = 0;
+    if (c.ctx.includes("rent")) s += 4;
+    if (c.ctx.includes("starting")) s += 3;
+    if (c.ctx.includes("per month") || c.ctx.includes("/mo") || c.ctx.includes("monthly")) s += 3;
+    if (c.ctx.includes("base rent")) s += 3;
+
+    if (c.ctx.includes("application")) s -= 6;
+    if (c.ctx.includes("admin")) s -= 6;
+    if (c.ctx.includes("deposit")) s -= 6;
+    if (c.ctx.includes("security")) s -= 6;
+    if (c.ctx.includes("one-time") || c.ctx.includes("one time")) s -= 4;
+
+    if (!best) best = { ...c, score: s };
+    else if (s > best.score || (s === best.score && c.val < best.val)) best = { ...c, score: s };
+  }
+  return best ? best.val : null;
+}
+
+function _pickBestMonthlyTotal(cands){
+  let best = null;
+  for (const c of cands){
+    if (c.val < 800 || c.val > 12000) continue;
+    let s = 0;
+    if (c.ctx.includes("monthly total")) s += 6;
+    if (c.ctx.includes("estimated monthly")) s += 6;
+    if (c.ctx.includes("total")) s += 2;
+    if (c.ctx.includes("includes")) s += 1;
+
+    if (c.ctx.includes("deposit") || c.ctx.includes("application") || c.ctx.includes("admin") || c.ctx.includes("security")) s -= 6;
+
+    if (!best) best = { ...c, score: s };
+    else if (s > best.score || (s === best.score && c.val < best.val)) best = { ...c, score: s };
+  }
+  return best ? best.val : null;
+}
+
+function _parsePetPolicy(text){
+  const lc = text.toLowerCase();
+  if (/(no\s+pets|pets?\s+not\s+allowed)/i.test(lc)) return "not_allowed";
+  if (/(pet\s+friendly|pets?\s+allowed|pets?\s+welcome)/i.test(lc)) return "allowed";
+  const cats = /(cats?\s+allowed|cat\s+friendly)/i.test(lc);
+  const dogs = /(dogs?\s+allowed|dog\s+friendly)/i.test(lc);
+  if (cats || dogs) return "conditional";
+  return null;
+}
+
+function _parsePetMoney(text, kind){
+  const lc = text.toLowerCase();
+  const re = kind === "rent"
+    ? /(pet\s+rent)[\s\S]{0,60}?\$\s*([0-9]{1,4})/i
+    : /(pet\s+(fee|deposit))[\s\S]{0,60}?\$\s*([0-9]{1,5})/i;
+  const m = re.exec(lc);
+  if (!m) return null;
+  const v = Number(kind === "rent" ? m[2] : m[3]);
+  return Number.isFinite(v) ? v : null;
+}
+
+async function enrichFromListingUrl(u){
+  if (!u || typeof u !== "object") return;
+  if (u._listingEnriched) return;
+
+  const url = (u.url || u.listingUrl || "").trim();
+  if (!_hasHttpUrl(url)) { u._listingEnriched = true; return; }
+
+  try{
+    const text = await fetchTextViaJina(url);
+    if (!text) { u._listingEnriched = true; return; }
+
+    const cands = _extractUsdCandidates(text);
+
+    const baseRent = _pickBestBaseRent(cands);
+    const monthlyTotal = _pickBestMonthlyTotal(cands);
+    const petPolicy = _parsePetPolicy(text);
+    const petRent = _parsePetMoney(text, "rent");
+    const petFee = _parsePetMoney(text, "fee");
+
+    if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && baseRent != null) {
+      u.baseRentUsd = baseRent;
+    }
+    if (_toNumOrNull(u.totalEstimateUsd) == null && monthlyTotal != null) {
+      u.totalEstimateUsd = monthlyTotal;
+    }
+    if (_toNumOrNull(u.requiredFeesUsd) == null && baseRent != null && monthlyTotal != null) {
+      const diff = monthlyTotal - baseRent;
+      if (diff >= 0 && diff <= 3000) u.requiredFeesUsd = Math.round(diff);
+    }
+    if (!u.petPolicy && petPolicy) u.petPolicy = petPolicy;
+    if (_toNumOrNull(u.petRentMonthly) == null && petRent != null) u.petRentMonthly = petRent;
+    if (_toNumOrNull(u.petFeeOneTime) == null && petFee != null) u.petFeeOneTime = petFee;
+
+  } catch(e){
+    u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
+    u.warnings.push("Listing parse failed: " + (e?.message || String(e)));
+  } finally {
+    u._listingEnriched = true;
+  }
+
+  const rent = _toNumOrNull(u.rentUsd ?? u.baseRentUsd);
+  const fees = _toNumOrNull(u.requiredFeesUsd);
+  const pr = _toNumOrNull(u.petRentMonthly);
+  const pf = _toNumOrNull(u.petFeeOneTime);
+
+  if (rent != null) {
+    let total = rent;
+    if (fees != null) total += fees;
+    if (pr != null) total += pr;
+    if (pf != null) total += (pf / 12);
+    u.totalMonthlyCost = Math.round(total);
+    if (_toNumOrNull(u.totalEstimateUsd) == null && fees != null) {
+      u.totalEstimateUsd = Math.round(rent + fees);
+    }
+  }
+}
+
+function computeOverallFitScore(u, template){
+  const uv = template?.user_twin?.userValues || {};
+  const budgetMax = _toNumOrNull(uv["money.budget_monthly_max"]?.value);
+  const commuteMax = _toNumOrNull(uv["time.commute_one_way_max"]?.value);
+  const exploreW = _toNumOrNull(uv["preference.explore_weight"]?.value);
+  const quietW = _toNumOrNull(uv["preference.quiet_weight"]?.value);
+
+  const m = u.metrics || {};
+  const cost = _toNumOrNull(u.totalMonthlyCost ?? u.totalEstimateUsd ?? u.baseRentUsd ?? u.rentUsd);
+  const commute = _toNumOrNull(m.commuteOneWayMin ?? m.commuteMin);
+  const grocery = _toNumOrNull(m.nearestGroceryM);
+  const explore = _toNumOrNull(m.exploreCount800m);
+  const safety = _toNumOrNull(m.crimeNightRiskLevel ?? m.nightRisk);
+  const transit = _toNumOrNull(m.nearestTransitM);
+
+  function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+  const parts = [];
+  if (cost != null) {
+    const denom = (budgetMax != null && budgetMax > 0) ? budgetMax : 3000;
+    parts.push({ w: 2, s: clamp01(1 - (cost / denom)) });
+  }
+  if (commute != null) {
+    const denom = (commuteMax != null && commuteMax > 0) ? commuteMax : 45;
+    parts.push({ w: 2, s: clamp01(1 - (commute / denom)) });
+  }
+  if (grocery != null) parts.push({ w: 1, s: clamp01(1 - (grocery / 800)) });
+  if (explore != null) {
+    const w = (exploreW != null && exploreW > 0) ? exploreW : 1;
+    parts.push({ w, s: clamp01(explore / 100) });
+  }
+  if (safety != null) {
+    const w = (quietW != null && quietW > 0) ? quietW : 1;
+    parts.push({ w, s: clamp01(1 - ((safety - 1) / 4)) });
+  }
+  if (transit != null) parts.push({ w: 1, s: clamp01(1 - (transit / 1200)) });
+
+  if (!parts.length) return null;
+  const sumW = parts.reduce((a,p)=>a+p.w,0);
+  const ratio = parts.reduce((a,p)=>a+p.w*p.s,0) / (sumW || 1);
+
+  // Emit 1-100 score to match metric_catalog.kind = score_1_100
+  let score100 = Math.round(ratio * 100);
+  score100 = Math.max(1, Math.min(100, score100));
+  return score100;
+}
+// =========================
+// End listing enrichment
+// =========================
+
+
+async function fillOneUnit(u){
   u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
   u.poiLists = u.poiLists && typeof u.poiLists === "object" ? u.poiLists : {};
   u.poiCoverage = u.poiCoverage && typeof u.poiCoverage === "object" ? u.poiCoverage : {};
@@ -2563,16 +2901,21 @@ function renderPoiDetails(title, list){
         setStatus(bStatusEl, `Milestone B failed: ${u.unitId} missing geocode inputs (need address or lat/lon).`, "err");
         return;
       }
+      try{
       const geo = await geocodeAddress(geoQuery);
+      if(!geo || !isNum(geo.lat) || !isNum(geo.lon)){
+        throw new Error("Geocode returned no coordinates");
+      }
       if(!u.address) u.address = geoQuery;
-    if (!geo.ok){
+      u.lat = geo.lat; 
+      u.lon = geo.lon;
+    } catch(e){
       u.status = "geocode_error";
-      u.warnings.push(`Geocode failed: ${geo.error || "unknown"}`);
+      u.warnings.push(`Geocode failed: ${e?.message || String(e)}`);
       saveJSON(LS_UNITS, units);
       renderUnits();
       return;
     }
-    u.lat = geo.lat; u.lon = geo.lon;
   }
 
 
@@ -2583,6 +2926,19 @@ function renderPoiDetails(title, list){
     saveJSON(LS_UNITS, units);
     renderUnits();
     return;
+  }
+
+
+  // ----------------------------
+  // Listing enrichment (rent / fees / pets) from listing URL (best-effort)
+  // ----------------------------
+  u.status = "listing (parse)...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+  try{
+    await enrichFromListingUrl(u);
+  }catch(e){
+    u.warnings.push("Listing enrichment failed: " + (e?.message || String(e)));
   }
 
   const lat = u.lat, lon = u.lon;
@@ -2623,6 +2979,9 @@ function renderPoiDetails(title, list){
       u.metrics.nightWalkRisk15Label = nightRiskLabel;
   u.metrics.crimeEvidenceUrl = crimeUrl;
   u.metrics.crimeWhere = crimeWhere;
+  u.metrics.crimeQueryUrl = crimeUrl;
+  u.metrics.crimeQueryWhere = crimeWhere;
+  u.metrics.crimeNightRiskLevel = nightRiskScore;
 
   // ----------------------------
   // Grocery (OSM / Overpass)
@@ -2642,6 +3001,8 @@ function renderPoiDetails(title, list){
     u.metrics.groceryCount800m = gro.count;
     u.metrics.groceryQueryLink = gro.turbo;
     u.metrics.groceryEndpoint = gro.endpoint;
+    u.metrics.osmGroceryQueryUrl = gro.turbo;
+    u.metrics.osmOverpassUrl = gro.endpoint;
     u.poiLists.grocery = gro.listTop || [];
     u.poiCoverage.grocery = gro.coverageSummary || {};
   } catch(e){
@@ -2671,6 +3032,8 @@ function renderPoiDetails(title, list){
     u.metrics.exploreCount800m = exp.count;
     u.metrics.exploreQueryLink = exp.turbo;
     u.metrics.exploreEndpoint = exp.endpoint;
+    u.metrics.osmExploreQueryUrl = exp.turbo;
+    u.metrics.osmOverpassUrl = exp.endpoint;
     u.poiLists.explore = exp.listTop || [];
     u.poiCoverage.explore = exp.coverageSummary || {};
   } catch(e){
@@ -2699,6 +3062,8 @@ function renderPoiDetails(title, list){
     u.metrics.nearestTransitM = tr.nearest;
     u.metrics.transitQueryLink = tr.turbo;
     u.metrics.transitEndpoint = tr.endpoint;
+    u.metrics.osmTransitQueryUrl = tr.turbo;
+    u.metrics.osmOverpassUrl = tr.endpoint;
     u.poiLists.transit = tr.listTop || [];
     u.poiCoverage.transit = tr.coverageSummary || "";
   } catch(e){
@@ -2724,6 +3089,8 @@ function renderPoiDetails(title, list){
     u.metrics.parkingCount500m = pk.count;
     u.metrics.parkingQueryLink = pk.turbo;
     u.metrics.parkingEndpoint = pk.endpoint;
+    u.metrics.osmParkingQueryUrl = pk.turbo;
+    u.metrics.osmOverpassUrl = pk.endpoint;
     u.poiLists.parking = pk.listTop || [];
     u.poiCoverage.parking = pk.coverageSummary || "";
   } catch(e){
@@ -2830,13 +3197,13 @@ function renderPoiDetails(title, list){
   // =========================
   // Generate user message (A + B)
   // =========================
-  function buildEvidenceForAllUnits(units, template) {
+  
+function buildEvidenceForAllUnits(units, template) {
     // Contract-safe evidence builder with:
-    // - metricKey canonicalization (legacy -> canonical)
-    // - URL sanitization (http/https only)
-    // - Chicagoland bounds guard
-    // - de-dup by evidence.id
-    // - avoid "empty skeleton" evidence being treated as usable facts
+    // - canonical metric keys
+    // - entityId aligned to candidateEntityIds (unitId)
+    // - no null pollution in facts (prune null/empty before emitting)
+    // - listing evidence carries the assembled requiredTokenKeys where possible
     const taskType = (template?.decision_context?.tasks?.[0]?.taskType) || "choose_rental";
     const contracts = getContracts();
 
@@ -2846,12 +3213,21 @@ function renderPoiDetails(title, list){
         .filter(Boolean)
     );
 
-    // Canonical metric keys (match requiredTokenKeys in template / system contract).
+
+
+    // If total monthly cost is required, also carry its component money keys (for traceability + downstream formulas).
+    if (requiredKeys.has("money.total_monthly_cost")) {
+      requiredKeys.add("money.rent");
+      requiredKeys.add("money.pet_rent_monthly");
+      requiredKeys.add("money.pet_fee_one_time");
+    }
+
     const CANON_MAP = {
-      // legacy -> canonical
       "safety.crime_count_12mo": "safety.crime_12mo_500m",
       "safety.crime_risk_index": "safety.night_walk_risk",
-      "grocery.nearest_grocery_distance_m": "grocery.nearest_grocery_m",
+      "grocery.nearest_grocery_distance_m": "convenience.nearest_grocery_m",
+      "grocery.nearest_grocery_m": "convenience.nearest_grocery_m",
+      "grocery.grocery_count_800m": "convenience.grocery_count_800m",
       "transit.closest_transit_distance_m": "transport.nearest_transit_m",
       "parking.parking_count_500m": "transport.parking_count_500m",
       "commute.time_one_way_min": "time.commute_one_way",
@@ -2861,18 +3237,17 @@ function renderPoiDetails(title, list){
       "parking.top_parking_lots": "transport.parking_top5",
     };
     const canonKey = (k) => CANON_MAP[k] || k;
-
-    const toNumOrNull = (x) => { const n = Number(x); return Number.isFinite(n) ? n : null; };
+    const toNumOrNull = _toNumOrNull;
 
     const evidenceIndex = contracts?.evidenceIndexByTaskType?.[taskType] || contracts?.evidenceIndex || null;
     const defs = new Map((evidenceIndex?.evidenceDefinitions || []).map(d => [d.id, d]));
 
-    // Build an empty evidence object from a definition (slots created from contract, then canonicalized).
     function makeEvidenceFromDef(defId, u) {
       const def = defs.get(defId);
       if (!def) return null;
 
-      const id = `e_${u.id}_${def.id}`;
+      const _uid = u.unitId || u.id;
+      const id = `e_${_uid}_${def.id}`;
       const facts = {};
       const factRefs = {};
       const excerpts = [];
@@ -2887,7 +3262,7 @@ function renderPoiDetails(title, list){
 
       const ev = {
         id,
-        entityId: u.id,
+        entityId: (_uid),
         entityType: (def.entityType || "rental_unit"),
         evidenceTypeId: def.id,
         purpose: def.purpose || "fact_source",
@@ -2898,20 +3273,17 @@ function renderPoiDetails(title, list){
         factRefs,
         excerpts,
         status: "not_started",
-        updatedAt: nowIso()
+        updatedAt: nowISO()
       };
 
-      // Allow required keys to be present even if the contract index is behind; only for requiredTokenKeys.
-      // This keeps the WorldCompiler binding stable.
-      function ensureSlot(key) {
+      // Ensure requiredTokenKeys exist as potential slots (avoid null emission later).
+      for (const key of requiredKeys) {
         const k = canonKey(key);
-        if (!(k in ev.facts) && requiredKeys.has(k)) {
+        if (!(k in ev.facts)) {
           ev.facts[k] = null;
           ev.factRefs[k] = [];
         }
       }
-      for (const k of requiredKeys) ensureSlot(k);
-
       return ev;
     }
 
@@ -2931,7 +3303,7 @@ function renderPoiDetails(title, list){
 
     function setFact(ev, key, value, excerptId) {
       const k = canonKey(key);
-      if (!(k in ev.facts)) return; // contract slot not available, and not required
+      if (!(k in ev.facts)) return;
       ev.facts[k] = value;
       if (excerptId) {
         if (!Array.isArray(ev.factRefs[k])) ev.factRefs[k] = [];
@@ -2939,45 +3311,63 @@ function renderPoiDetails(title, list){
       }
     }
 
-    function summarizeTopList(list, max = 10) {
-      if (!Array.isArray(list) || list.length === 0) return "";
-      const sliced = list.slice(0, max);
-      // Accept {name, distanceM} or strings
-      return sliced.map(it => {
-        if (typeof it === "string") return it;
-        if (it && typeof it === "object") {
-          const name = it.name || it.label || it.title || "POI";
-          const d = Number(it.distanceM);
-          return Number.isFinite(d) ? `${name} (${Math.round(d)}m)` : String(name);
+    function compactEvidence(ev) {
+      for (const k of Object.keys(ev.facts || {})) {
+        const v = ev.facts[k];
+        const emptyObj = (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0);
+        const emptyArr = Array.isArray(v) && v.length === 0;
+        if (v === null || v === undefined || v === "" || emptyObj || emptyArr) {
+          delete ev.facts[k];
+          if (ev.factRefs) delete ev.factRefs[k];
         }
-        return String(it);
-      }).join(" | ");
+      }
+      ev.excerpts = (ev.excerpts || []).filter(ex => ex?.text && String(ex.text).trim());
+      return ev;
     }
 
     function finalize(ev) {
+      const totalContractSlots = Object.keys(ev.facts || {}).length;
       const nonNullFacts = Object.values(ev.facts || {}).filter(v => v !== null && v !== undefined && v !== "").length;
-      const totalSlots = Object.keys(ev.facts || {}).length;
       const nonEmptyEx = (ev.excerpts || []).filter(ex => ex?.text && String(ex.text).trim()).length;
 
+      ev.status = (nonNullFacts > 0) ? "filled" : "contract_only";
+      compactEvidence(ev);
+      const emittedFacts = Object.keys(ev.facts || {}).length;
+
       ev.coverage = {
-        factsFilled: nonNullFacts,
-        factsTotal: totalSlots,
+        factsFilled: emittedFacts,
+        factsTotal: totalContractSlots,
         excerptsCount: nonEmptyEx,
-        completeness: totalSlots ? Math.round((nonNullFacts / totalSlots) * 100) / 100 : 0
+        completeness: totalContractSlots ? Math.round((emittedFacts / totalContractSlots) * 100) / 100 : 0
       };
-
-      // Status: usable only if it has at least one filled fact.
-      if (nonNullFacts > 0) ev.status = "filled";
-      else ev.status = "contract_only";
-
       return ev;
     }
+
+    const DEF_IDS = {
+      listing: ["e_listing_primary", "e_listing", "e_unit_listing", "e_unit_listing_primary"],
+      crime: ["e_crime_agg", "e_crime_socrata", "e_crime"],
+      grocery: ["e_osm_grocery", "e_grocery_osm"],
+      explore: ["e_osm_explore", "e_explore_osm"],
+      transit_commute: ["e_transit_commute_est", "e_transit_osm", "e_commute_estimate", "e_commute_est"],
+      parking: ["e_osm_parking", "e_parking_osm"]
+    };
+
+    const pickDef = (ids, u) => {
+      for (const id of ids) {
+        const ev = makeEvidenceFromDef(id, u);
+        if (ev) return ev;
+      }
+      return null;
+    };
 
     const outById = new Map();
 
     for (const u of (units || [])) {
+      const _uid = u.unitId || u.id;
+      if (!_uid) continue;
+
       // Listing evidence (always keep)
-      const eListing = makeEvidenceFromDef("e_listing", u) || makeEvidenceFromDef("e_unit_listing", u);
+      const eListing = pickDef(DEF_IDS.listing, u);
       if (eListing) {
         eListing.retrievalMethod = "manual";
         eListing.purpose = "fact_source";
@@ -2988,154 +3378,185 @@ function renderPoiDetails(title, list){
           note: ""
         });
 
+        // Ensure totalMonthlyCost is available for evidence (treat missing fees/pet fee as 0)
+        if (u.totalMonthlyCost == null) {
+          const __base = toNumOrNull(u.rentUsd ?? u.baseRentUsd);
+          if (__base != null) {
+            const __fees = toNumOrNull(u.requiredFeesUsd) || 0;
+            const __pr = toNumOrNull(u.petRentMonthly) || 0;
+            const __pf = toNumOrNull(u.petFeeOneTime) || 0;
+            u.totalMonthlyCost = Math.round(__base + __fees + __pr + (__pf / 12));
+          }
+        }
+
         const exId = addExcerpt(eListing, {
           title: "Listing snapshot",
           text: [
             u.name ? `Name: ${u.name}` : null,
             u.address ? `Address: ${u.address}` : null,
             (u.lat != null && u.lon != null) ? `Lat/Lon: ${u.lat}, ${u.lon}` : null,
-            u.url ? `URL: ${u.url}` : null
+            (u.url || u.listingUrl) ? `URL: ${u.url || u.listingUrl}` : null,
+            (u.baseRentUsd != null || u.rentUsd != null) ? `Base rent: $${(u.rentUsd ?? u.baseRentUsd)}` : null,
+            (u.requiredFeesUsd != null) ? `Required fees: $${u.requiredFeesUsd}/mo` : null,
+            (u.petRentMonthly != null) ? `Pet rent: $${u.petRentMonthly}/mo` : null,
+            (u.petFeeOneTime != null) ? `Pet fee/deposit: $${u.petFeeOneTime} one-time` : null,
+            (u.totalMonthlyCost != null || u.totalEstimateUsd != null) ? `Total monthly cost: $${(u.totalMonthlyCost ?? u.totalEstimateUsd)}` : null,
+            `Pets: ${u.petPolicy || "unknown"}`
           ].filter(Boolean).join("\n"),
-          url: u.url || ""
+          url: (u.url || u.listingUrl || "")
         });
 
-        // Optional price fields if present
-        setFact(eListing, "price.base_rent_usd", toNumOrNull(u.rentUsd ?? u.baseRentUsd), exId);
-        setFact(eListing, "price.required_fees_usd", toNumOrNull(u.requiredFeesUsd), exId);
-        setFact(eListing, "price.total_estimate_usd", toNumOrNull(u.totalEstimateUsd), exId);
+        // Price + cost fields (align with metric_catalog formulas)
+        const _baseRent = toNumOrNull(u.rentUsd ?? u.baseRentUsd);
+        const _fees = toNumOrNull(u.requiredFeesUsd);
+        const _rentPlusFees = (_baseRent != null) ? (_baseRent + (_fees || 0)) : null;
+        const _petRent = toNumOrNull(u.petRentMonthly);
+        const _petFee = toNumOrNull(u.petFeeOneTime);
+
+        let _totalMonthly = toNumOrNull(u.totalMonthlyCost ?? u.totalEstimateUsd);
+        if (_totalMonthly == null && _rentPlusFees != null) {
+          _totalMonthly = Math.round(_rentPlusFees + (_petRent || 0) + ((_petFee || 0) / 12));
+        }
+
+        setFact(eListing, "price.base_rent_usd", _baseRent, exId);
+        setFact(eListing, "price.required_fees_usd", _fees, exId);
+        setFact(eListing, "price.total_estimate_usd", _totalMonthly, exId);
+
+        setFact(eListing, "money.rent", _rentPlusFees, exId);
+        setFact(eListing, "money.pet_rent_monthly", _petRent, exId);
+        setFact(eListing, "money.pet_fee_one_time", _petFee, exId);
+        setFact(eListing, "money.total_monthly_cost", _totalMonthly, exId);
+
+        // Pet policy: extracted/manual if available; otherwise "unknown" to avoid null cascades
+        setFact(eListing, "policy.pets", (u.petPolicy ? String(u.petPolicy) : "unknown"), exId);
+
+        // Optional user-entered fields
+        setFact(eListing, "laundry.in_unit_wd_bool", (typeof u.inUnitWD === "boolean" ? u.inUnitWD : null), exId);
+        setFact(eListing, "appliance.gas_stove_bool", (typeof u.gasStove === "boolean" ? u.gasStove : null), exId);
+        setFact(eListing, "size.livable_area_sqft", toNumOrNull(u.areaSqft), exId);
+        setFact(eListing, "view.open_view_score", toNumOrNull(u.openViewScore), exId);
+
+        const fit = computeOverallFitScore(u, template);
+        if (fit != null) setFact(eListing, "score.overall_fit", fit, exId);
 
         outById.set(eListing.id, finalize(eListing));
       }
 
-      // Guard: only build geo-based evidence if coords are within Chicagoland bounds
+      // Geo evidence only if in bounds
       const hasCoords = Number.isFinite(Number(u.lat)) && Number.isFinite(Number(u.lon));
       const inBounds = hasCoords ? inChicagoBounds(Number(u.lat), Number(u.lon)) : false;
-
-      // For safety: if out of bounds, keep listing only.
       if (!inBounds) continue;
 
+      const lat = Number(u.lat), lon = Number(u.lon);
       const m = u.metrics || {};
       const poi = u.poiLists || {};
       const cov = u.poiCoverage || {};
 
-      // Crime (Socrata)
-      const eCrime = makeEvidenceFromDef("e_crime_socrata", u);
+      // Crime
+      const eCrime = pickDef(DEF_IDS.crime, u);
       if (eCrime) {
         const exId = addExcerpt(eCrime, {
-          title: "Chicago Crime (violent/serious) query result",
+          title: "Chicago Open Data crime (12mo, 500m)",
           text: [
-            Number.isFinite(m.crimeCount12mo500m) ? `Count (12mo, 500m): ${m.crimeCount12mo500m}` : null,
-            Number.isFinite(m.crimeNightRiskLevel) ? `Night walk risk (1–5): ${m.crimeNightRiskLevel}` : null,
-            m.crimeQueryWhere ? `SOQL: ${m.crimeQueryWhere}` : null,
+            `Center: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+            (m.crimeWhere || m.crimeQueryWhere) ? `Where: ${m.crimeWhere || m.crimeQueryWhere}` : null,
+            (m.crimeEvidenceUrl || m.crimeQueryUrl) ? `Query: ${m.crimeEvidenceUrl || m.crimeQueryUrl}` : null,
+            (m.crimeCount12mo500m != null) ? `Count: ${m.crimeCount12mo500m}` : null,
+            (m.crimeNightRiskLevel != null) ? `Night risk: ${m.crimeNightRiskLevel}` : null
           ].filter(Boolean).join("\n"),
-          url: m.crimeQueryUrl || ""
+          url: (m.crimeEvidenceUrl || m.crimeQueryUrl || "")
         });
+        setFact(eCrime, "safety.crime_12mo_500m", toNumOrNull(m.crimeCount12mo500m ?? m.crimeCount), exId);
+        setFact(eCrime, "safety.night_walk_risk", toNumOrNull(m.crimeNightRiskLevel ?? m.nightRisk), exId);
 
-        setFact(eCrime, "safety.crime_12mo_500m", toNumOrNull(m.crimeCount12mo500m), exId);
-        setFact(eCrime, "safety.night_walk_risk", toNumOrNull(m.crimeNightRiskLevel), exId);
-
-        // Drop if empty
         const f = finalize(eCrime);
         if (f.coverage.factsFilled > 0) outById.set(f.id, f);
       }
 
-      // Grocery (OSM)
-      const eGrocery = makeEvidenceFromDef("e_grocery_osm", u);
+      // Grocery
+      const eGrocery = pickDef(DEF_IDS.grocery, u);
       if (eGrocery) {
         const exId = addExcerpt(eGrocery, {
-          title: "OSM grocery query result",
+          title: "OSM groceries (800m)",
           text: [
-            Number.isFinite(m.nearestGroceryM) ? `Nearest grocery: ${Math.round(m.nearestGroceryM)}m` : null,
-            Number.isFinite(m.groceryCount800m) ? `Grocery count (800m): ${m.groceryCount800m}` : null,
-            cov.grocery ? `Coverage: ${JSON.stringify(cov.grocery)}` : null,
-            poi.grocery ? `Top groceries: ${summarizeTopList(poi.grocery, 10)}` : null,
+            `Center: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+            (m.osmGroceryQueryUrl || m.groceryQueryLink) ? `Overpass Turbo: ${m.osmGroceryQueryUrl || m.groceryQueryLink}` : null,
+            m.nearestGroceryM != null ? `Nearest: ${Math.round(m.nearestGroceryM)}m` : null,
+            m.groceryCount800m != null ? `Count: ${m.groceryCount800m}` : null,
+            (poi.grocery && poi.grocery.length) ? `Top: ${summarizeTopList(poi.grocery, 10)}` : null,
           ].filter(Boolean).join("\n"),
-          url: m.osmGroceryQueryUrl || m.osmOverpassUrl || ""
+          url: (m.osmGroceryQueryUrl || m.groceryQueryLink || "")
         });
-
-        setFact(eGrocery, "grocery.nearest_grocery_m", toNumOrNull(m.nearestGroceryM), exId);
-        setFact(eGrocery, "grocery.grocery_count_800m", toNumOrNull(m.groceryCount800m), exId);
+        setFact(eGrocery, "convenience.nearest_grocery_m", toNumOrNull(m.nearestGroceryM), exId);
+        setFact(eGrocery, "convenience.grocery_count_800m", toNumOrNull(m.groceryCount800m), exId);
+        setFact(eGrocery, "convenience.grocery_top5", Array.isArray(poi.grocery) ? poi.grocery.slice(0, 5) : null, exId);
+        setFact(eGrocery, "convenience.grocery_coverage", cov.grocery || null, exId);
 
         const f = finalize(eGrocery);
         if (f.coverage.factsFilled > 0) outById.set(f.id, f);
       }
 
-      // Explore (OSM)
-      const eExplore = makeEvidenceFromDef("e_explore_osm", u);
+      // Explore
+      const eExplore = pickDef(DEF_IDS.explore, u);
       if (eExplore) {
         const exId = addExcerpt(eExplore, {
-          title: "OSM explore query result",
+          title: "OSM explore (800m)",
           text: [
-            Number.isFinite(m.exploreCount800m) ? `Explore count (800m): ${m.exploreCount800m}` : null,
-            cov.explore ? `Coverage: ${JSON.stringify(cov.explore)}` : null,
-            poi.explore ? `Top explore: ${summarizeTopList(poi.explore, 10)}` : null,
+            `Center: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+            (m.osmExploreQueryUrl || m.exploreQueryLink) ? `Overpass Turbo: ${m.osmExploreQueryUrl || m.exploreQueryLink}` : null,
+            m.exploreCount800m != null ? `Count: ${m.exploreCount800m}` : null,
+            (poi.explore && poi.explore.length) ? `Top: ${summarizeTopList(poi.explore, 10)}` : null,
           ].filter(Boolean).join("\n"),
-          url: m.osmExploreQueryUrl || m.osmOverpassUrl || ""
+          url: (m.osmExploreQueryUrl || m.exploreQueryLink || "")
         });
-
         setFact(eExplore, "explore.explore_count_800m", toNumOrNull(m.exploreCount800m), exId);
-        setFact(eExplore, "explore.explore_top10", poi.explore ? summarizeTopList(poi.explore, 10) : null, exId);
+        setFact(eExplore, "explore.explore_top10", Array.isArray(poi.explore) ? poi.explore.slice(0, 10) : null, exId);
+        setFact(eExplore, "explore.explore_coverage", cov.explore || null, exId);
 
         const f = finalize(eExplore);
         if (f.coverage.factsFilled > 0) outById.set(f.id, f);
       }
 
-      // Transit (OSM)
-      const eTransit = makeEvidenceFromDef("e_transit_osm", u);
-      if (eTransit) {
-        const exId = addExcerpt(eTransit, {
-          title: "OSM transit query result",
-          text: [
-            Number.isFinite(m.nearestTransitM) ? `Nearest transit: ${Math.round(m.nearestTransitM)}m` : null,
-            cov.transit ? `Coverage: ${JSON.stringify(cov.transit)}` : null,
-            poi.transit ? `Top transit stops: ${summarizeTopList(poi.transit, 10)}` : null,
-          ].filter(Boolean).join("\n"),
-          url: m.osmTransitQueryUrl || m.osmOverpassUrl || ""
-        });
-
-        setFact(eTransit, "transport.nearest_transit_m", toNumOrNull(m.nearestTransitM), exId);
-        setFact(eTransit, "transport.transit_top5", poi.transit ? summarizeTopList(poi.transit, 5) : null, exId);
-
-        const f = finalize(eTransit);
-        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
-      }
-
-      // Parking (OSM)
-      const eParking = makeEvidenceFromDef("e_parking_osm", u);
-      if (eParking) {
-        const exId = addExcerpt(eParking, {
-          title: "OSM parking query result",
-          text: [
-            Number.isFinite(m.parkingCount500m) ? `Parking count (500m): ${m.parkingCount500m}` : null,
-            cov.parking ? `Coverage: ${JSON.stringify(cov.parking)}` : null,
-            poi.parking ? `Top parking: ${summarizeTopList(poi.parking, 10)}` : null,
-          ].filter(Boolean).join("\n"),
-          url: m.osmParkingQueryUrl || m.osmOverpassUrl || ""
-        });
-
-        setFact(eParking, "transport.parking_count_500m", toNumOrNull(m.parkingCount500m), exId);
-        setFact(eParking, "transport.parking_top5", poi.parking ? summarizeTopList(poi.parking, 5) : null, exId);
-
-        const f = finalize(eParking);
-        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
-      }
-
-      // Commute (estimate)
-      const eCommute = makeEvidenceFromDef("e_commute_estimate", u);
+      // Transit + commute
+      const eCommute = pickDef(DEF_IDS.transit_commute, u);
       if (eCommute) {
+        const dest = getDest();
         const exId = addExcerpt(eCommute, {
-          title: "Commute estimate",
+          title: "Transit + commute (estimate)",
           text: [
-            Number.isFinite(m.commuteOneWayMin) ? `One-way commute (min): ${m.commuteOneWayMin}` : null,
-            m.commuteTo ? `To: ${m.commuteTo}` : null,
-            m.commuteMode ? `Mode: ${m.commuteMode}` : null,
+            `Center: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+            (m.osmTransitQueryUrl || m.transitQueryLink) ? `Overpass Turbo: ${m.osmTransitQueryUrl || m.transitQueryLink}` : null,
+            (m.nearestTransitM != null) ? `Nearest transit: ${Math.round(m.nearestTransitM)}m` : null,
+            (m.commuteOneWayMin != null || m.commuteMin != null) ? `Commute (one-way): ${m.commuteOneWayMin ?? m.commuteMin} min` : null,
+            dest ? `Dest: ${dest.label || "Destination"} (${dest.lat}, ${dest.lon})` : null
           ].filter(Boolean).join("\n"),
-          url: ""
+          url: (m.osmTransitQueryUrl || m.transitQueryLink || "")
         });
-
-        setFact(eCommute, "time.commute_one_way", toNumOrNull(m.commuteOneWayMin), exId);
+        setFact(eCommute, "transport.nearest_transit_m", toNumOrNull(m.nearestTransitM), exId);
+        setFact(eCommute, "transport.transit_top5", Array.isArray(poi.transit) ? poi.transit.slice(0, 5) : null, exId);
+        setFact(eCommute, "time.commute_one_way", toNumOrNull(m.commuteOneWayMin ?? m.commuteMin), exId);
 
         const f = finalize(eCommute);
+        if (f.coverage.factsFilled > 0) outById.set(f.id, f);
+      }
+
+      // Parking
+      const eParking = pickDef(DEF_IDS.parking, u);
+      if (eParking) {
+        const exId = addExcerpt(eParking, {
+          title: "OSM parking (500m)",
+          text: [
+            `Center: ${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+            (m.osmParkingQueryUrl || m.parkingQueryLink) ? `Overpass Turbo: ${m.osmParkingQueryUrl || m.parkingQueryLink}` : null,
+            (m.parkingCount500m != null) ? `Count: ${m.parkingCount500m}` : null,
+            (poi.parking && poi.parking.length) ? `Top: ${summarizeTopList(poi.parking, 10)}` : null,
+          ].filter(Boolean).join("\n"),
+          url: (m.osmParkingQueryUrl || m.parkingQueryLink || "")
+        });
+        setFact(eParking, "transport.parking_count_500m", toNumOrNull(m.parkingCount500m), exId);
+        setFact(eParking, "transport.parking_top5", Array.isArray(poi.parking) ? poi.parking.slice(0, 5) : null, exId);
+
+        const f = finalize(eParking);
         if (f.coverage.factsFilled > 0) outById.set(f.id, f);
       }
     }
@@ -3172,11 +3593,7 @@ const inputTwinEvidences = [
     entityType: "user_twin",
     priority: 5,
     sourceMeta: { title: "User input: budget", url: "internal://user_input" },
-    facts: {
-      money: {
-        // keep as scalar keys for simplicity
-      }
-    },
+    facts: {},
     summary: "User-provided budget threshold from input twin.",
     viewMode: "input"
   },
