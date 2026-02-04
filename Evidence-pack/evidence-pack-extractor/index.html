@@ -99,6 +99,17 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
   <input id="unitPetRent" placeholder="Pet rent USD/月（可选）" />
   <input id="unitPetFee" placeholder="Pet fee/deposit USD（一次性，可选）" />
 </div>
+  <div style="margin-top:8px;">
+    <select id="unitPetPolicy">
+      <option value="">Pet policy（可选，手动覆盖）</option>
+      <option value="allowed">Allowed</option>
+      <option value="restricted">Restricted / conditional</option>
+      <option value="not_allowed">Not allowed</option>
+      <option value="unknown">Unknown</option>
+    </select>
+    <div class="muted" style="margin-top:4px;">用于输出 <code>policy.pets</code>（当链接解析不到时）。</div>
+  </div>
+
         <input id="unitAddress" placeholder="Unit 地址（推荐填：例如 Arkadia West Loop, Chicago, IL）" style="margin-top:8px;" />
         <div class="grid2" style="margin-top:8px;">
           <input id="unitLat" placeholder="lat（可选）" />
@@ -358,7 +369,8 @@ async function handleUnitListActionClick(ev) {
   const unitRequiredFeesEl = document.getElementById("unitRequiredFees");
   const unitPetRentEl = document.getElementById("unitPetRent");
   const unitPetFeeEl = document.getElementById("unitPetFee");
-  const unitAddressEl = document.getElementById("unitAddress");
+    const unitPetPolicyEl = document.getElementById("unitPetPolicy");
+const unitAddressEl = document.getElementById("unitAddress");
   const unitLatEl = document.getElementById("unitLat");
   const unitLonEl = document.getElementById("unitLon");
   const unitListEl = document.getElementById("unitList");
@@ -1249,10 +1261,12 @@ const EMBEDDED_CONTRACTS = {
   try{
     idx = await fetchJSONWithFallback(CONTRACT_PATHS.evidenceIndexChooseRental, "evidenceIndex.choose_rental.v1.json");
     validateEvidenceIndex(idx);
+    idx = patchEvidenceIndexForMilestoneB(idx);
   }catch(e){
     try{
       validateEvidenceIndex(EMBEDDED_CONTRACTS.evidenceIndex);
       idx = EMBEDDED_CONTRACTS.evidenceIndex;
+      idx = patchEvidenceIndexForMilestoneB(idx);
       fallbackMsg("evidenceIndex.choose_rental.v1.json", e);
     }catch(e2){
       CONTRACTS.errors.push(`Embedded evidenceIndex invalid: ${String(e2)}`);
@@ -1287,7 +1301,128 @@ const EMBEDDED_CONTRACTS = {
     return idx;
   }
 
-  function parseTemplate(){
+  
+  function patchEvidenceIndexForMilestoneB(idx){
+    if(!idx || typeof idx !== "object") return idx;
+    const defsKey = Array.isArray(idx.evidenceDefinitions) ? "evidenceDefinitions" : (Array.isArray(idx.evidence_definitions) ? "evidence_definitions" : "evidenceDefinitions");
+    if(!Array.isArray(idx[defsKey])) idx[defsKey] = [];
+    const defs = idx[defsKey];
+
+    const hasDef = (id) => defs.some(d => d && d.id === id);
+    const ensureDef = (defObj) => {
+      if(!defObj || !defObj.id) return;
+      if(!hasDef(defObj.id)) defs.push(defObj);
+    };
+
+    // EPA Walkability Index (NatWalkInd: 1–20, higher is more walkable)
+    ensureDef({
+      id: "e_walkability_epa",
+      label: "EPA Walkability Index (NatWalkInd)",
+      dimension: "walkability",
+      priority: 6,
+      scope: { domain: "public_data", geo: { country: "US", region: null, city: null }, radiusMeters: null },
+      units: { time: "min", distance: "m", area: "sqft", currency: "USD" },
+      timeWindow: { asOf: null },
+      slots: [
+        { key: "walkability.epa_natwalkind", type: "score", unit: "1-20" }
+      ],
+      excerptFields: ["title", "text", "url"]
+    });
+
+    // DOT / BTS National Transportation Noise Map (dB)
+    ensureDef({
+      id: "e_noise_transport_bts",
+      label: "National Transportation Noise Map (dB)",
+      dimension: "noise",
+      priority: 6,
+      scope: { domain: "public_data", geo: { country: "US", region: null, city: null }, radiusMeters: null },
+      units: { time: "min", distance: "m", area: "sqft", currency: "USD" },
+      timeWindow: { asOf: null },
+      slots: [
+        { key: "noise.transport_db", type: "number", unit: "dB" }
+      ],
+      excerptFields: ["title", "text", "url"]
+    });
+
+    return idx;
+  }
+
+  function patchTemplateForMilestoneB(template){
+    if(!template || typeof template !== "object") return template;
+
+    // Ensure metric_catalog includes keys used by new evidence slots
+    const mc = template.metric_catalog;
+    if(mc && typeof mc === "object"){
+      if(!mc.metrics || typeof mc.metrics !== "object") mc.metrics = {};
+      if(!mc.metrics["walkability.epa_natwalkind"]){
+        mc.metrics["walkability.epa_natwalkind"] = {
+          label: "EPA Walkability Index (NatWalkInd)",
+          kind: "score_1_20",
+          tokenType: "return",
+          unit: "index_1_20",
+          meterKey: "convenience"
+        };
+      }
+      if(!mc.metrics["noise.transport_db"]){
+        mc.metrics["noise.transport_db"] = {
+          label: "Transportation noise level (dB)",
+          kind: "number",
+          tokenType: "risk",
+          unit: "dB",
+          meterKey: "safety"
+        };
+      }
+    }
+
+    // Optionally surface these tokens in the default housing bundle
+    const mb = template.metric_bundles;
+    if(mb && typeof mb === "object"){
+      const b = mb.bundle_housing_v1;
+      if(b && Array.isArray(b.tokenKeys)){
+        for(const k of ["walkability.epa_natwalkind","noise.transport_db"]){
+          if(!b.tokenKeys.includes(k)) b.tokenKeys.push(k);
+        }
+      }
+    }
+
+    // Ensure base input metrics referenced by formulas are present in metric_catalog (helps strict validators/UI)
+    if(mc && mc.metrics && typeof mc.metrics === "object"){
+      const baseDefs = {
+        "money.rent": { kind: "number", unit: "usd_per_month", label: "Rent (monthly)" },
+        "money.pet_rent_monthly": { kind: "number", unit: "usd_per_month", label: "Pet rent (monthly)" },
+        "money.pet_fee_one_time": { kind: "number", unit: "usd", label: "Pet fee (one-time)" },
+        "price.base_rent_usd": { kind: "number", unit: "usd_per_month", label: "Base rent" },
+        "price.required_fees_usd": { kind: "number", unit: "usd", label: "Required fees (one-time)" },
+        "policy.pets": { kind: "enum", label: "Pets policy", allowed: ["allowed","not_allowed","restricted","unknown"] },
+        "walkability.epa_natwalkind": { kind: "number", unit: "index", label: "EPA Walkability (NatWalkInd)" },
+        "noise.transport_db": { kind: "number", unit: "dba", label: "Transportation noise (approx dB)" },
+        "time.commute_one_way": { kind: "number", unit: "minutes", label: "Commute one-way (estimated)" }
+      };
+      for(const k of Object.keys(baseDefs)){
+        if(!mc.metrics[k]) mc.metrics[k] = baseDefs[k];
+      }
+    }
+
+    // Keep decision_context.requiredTokenKeys aligned with metric bundles (prevents bundle-only tokens from being dropped downstream)
+    const tasks = template.decision_context && Array.isArray(template.decision_context.tasks) ? template.decision_context.tasks : [];
+    for(const t of tasks){
+      const req = new Set(Array.isArray(t.requiredTokenKeys) ? t.requiredTokenKeys : []);
+      const bids = Array.isArray(t.metricBundleIds) ? t.metricBundleIds : [];
+      for(const bid of bids){
+        const b = template.metric_bundles && template.metric_bundles[bid];
+        if(b && Array.isArray(b.tokenKeys)){
+          for(const k of b.tokenKeys) req.add(k);
+        }
+      }
+      t.requiredTokenKeys = Array.from(req);
+    }
+
+
+    return template;
+  }
+
+
+function parseTemplate(){
     const raw = templateJsonEl.value.trim();
     if (!raw) throw new Error("模板 JSON 为空");
     const obj = JSON.parse(raw);
@@ -1726,6 +1861,146 @@ async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode =
 
   throw lastErr || new Error("Crime query failed (unknown error)");
 }
+
+// ----------------------------
+// Walkability (EPA Walkability Index)
+// ----------------------------
+async function fetchWalkabilityNatWalkInd(lat, lon){
+  // Source: EPA Walkability Index (ArcGIS REST)
+  // Returns NatWalkInd in [1, 20], higher is more walkable.
+  const base = "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query";
+  const params = new URLSearchParams({
+    f: "json",
+    where: "1=1",
+    geometryType: "esriGeometryPoint",
+    geometry: `${lon},${lat}`,
+    inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects",
+    outFields: "NatWalkInd",
+    returnGeometry: "false",
+    resultRecordCount: "1"
+  });
+  const url = `${base}?${params.toString()}`;
+  const data = await fetchJsonWithTimeout(url, 12000);
+  const feat = (data && Array.isArray(data.features) && data.features[0]) ? data.features[0] : null;
+  const natWalkInd = feat && feat.attributes ? toNumOrNull(feat.attributes.NatWalkInd) : null;
+
+  let label = null;
+  if(isNum(natWalkInd)){
+    if(natWalkInd < 5.76) label = "least walkable";
+    else if(natWalkInd < 10.51) label = "below average";
+    else if(natWalkInd < 15.26) label = "above average";
+    else label = "most walkable";
+  }
+
+  return { natWalkInd, label, url };
+}
+
+// ----------------------------
+// Noise (DOT / BTS National Transportation Noise Map)
+// ----------------------------
+function lonLatToWebMercator(lon, lat){
+  // EPSG:3857
+  const x = lon * 20037508.34 / 180;
+  const y = Math.log(Math.tan((90 + lat) * Math.PI / 360)) * 20037508.34 / Math.PI;
+  return { x, y };
+}
+
+async function fetchNoiseTransportDb(lat, lon){
+  // Source: DOT geo.dot.gov hosted MapServer (NTAD Noise 2020 CONUS Aviation/Road/Rail)
+  // Uses MapServer identify to return a dB-ish value if available.
+  const service = "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Aviation_Road_Rail/MapServer/identify";
+
+  const { x, y } = lonLatToWebMercator(lon, lat);
+  const buffer = 150;
+  const mapExtent = `${x-buffer},${y-buffer},${x+buffer},${y+buffer}`;
+
+  const params = new URLSearchParams({
+    f: "json",
+    geometryType: "esriGeometryPoint",
+    geometry: `${x},${y}`,
+    sr: "102100",
+    layers: "all:3",
+    tolerance: "0",
+    mapExtent,
+    imageDisplay: "800,600,96",
+    returnGeometry: "false"
+  });
+
+  const url = `${service}?${params.toString()}`;
+  const data = await fetchJsonWithTimeout(url, 12000);
+
+    let noiseDb = null;
+  let noiseLabel = null;
+
+  const results = data && Array.isArray(data.results) ? data.results : [];
+  if(results.length){
+    const r0 = results[0] || {};
+    const raw = (r0 && "value" in r0) ? r0.value : null;
+
+    const parseLabel = (s) => {
+      if(typeof s !== "string") return { noiseDb: null, label: null };
+      const t = s.trim();
+      // e.g. "> 90.0" or "< 45.0"
+      let m = t.match(/([<>])\s*([0-9]+(?:\.[0-9]+)?)/);
+      if(m){
+        const op = m[1];
+        const num = parseFloat(m[2]);
+        if(Number.isFinite(num)){
+          const guess = op === ">" ? (num + 2.5) : (num - 2.5);
+          return { noiseDb: guess, label: t };
+        }
+      }
+      // e.g. "55.0 - 59.9"
+      m = t.match(/([0-9]+(?:\.[0-9]+)?)\s*[-–]\s*([0-9]+(?:\.[0-9]+)?)/);
+      if(m){
+        const a = parseFloat(m[1]);
+        const b = parseFloat(m[2]);
+        if(Number.isFinite(a) && Number.isFinite(b)){
+          return { noiseDb: (a + b) / 2, label: t };
+        }
+      }
+      // last resort: first number
+      m = t.match(/([0-9]+(?:\.[0-9]+)?)/);
+      if(m){
+        const num = parseFloat(m[1]);
+        if(Number.isFinite(num)) return { noiseDb: num, label: t };
+      }
+      return { noiseDb: null, label: t };
+    };
+
+    if(isNum(raw)) noiseDb = raw;
+    else {
+      const parsed = parseLabel(raw);
+      if(isNum(parsed.noiseDb)) noiseDb = parsed.noiseDb;
+      noiseLabel = parsed.label;
+    }
+
+    // fallback: scan numeric attributes
+    if(noiseDb == null && r0 && r0.attributes && typeof r0.attributes === "object"){
+      for(const k of Object.keys(r0.attributes)){
+        const v = r0.attributes[k];
+        if(isNum(v)){
+          const lk = String(k).toLowerCase();
+          if(lk.includes("db") || lk.includes("decibel") || lk.includes("value") || lk.includes("pixel") || lk.includes("grid")){
+            noiseDb = v;
+            break;
+          }
+        }
+      }
+      if(noiseDb == null){
+        for(const k of Object.keys(r0.attributes)){
+          const v = r0.attributes[k];
+          if(isNum(v)){ noiseDb = v; break; }
+        }
+      }
+    }
+  }
+
+  return { noiseDb, url, noiseLabel };
+
+}
+
 function percentileSorted(arrSorted, p) {
   // p: 0..100
   const n = arrSorted?.length ?? 0;
@@ -2600,6 +2875,7 @@ function renderPoiDetails(title, list){
     const requiredFeesUsd = _toNumOrNull(unitRequiredFeesEl?.value);
     const petRentMonthly = _toNumOrNull(unitPetRentEl?.value);
     const petFeeOneTime = _toNumOrNull(unitPetFeeEl?.value);
+    const petPolicyManual = (unitPetPolicyEl?.value || "").trim();
 
     let totalMonthlyCost = null;
     if (baseRentUsd != null) {
@@ -2624,6 +2900,10 @@ function renderPoiDetails(title, list){
       petFeeOneTime,
       totalMonthlyCost,
 
+      // Manual policy inputs (optional)
+      petPolicyManual: petPolicyManual || null,
+      petPolicy: (petPolicyManual || null),
+
       metrics: null,
       status: "ready"
     });
@@ -2637,6 +2917,7 @@ function renderPoiDetails(title, list){
     if (unitRequiredFeesEl) unitRequiredFeesEl.value = "";
     if (unitPetRentEl) unitPetRentEl.value = "";
     if (unitPetFeeEl) unitPetFeeEl.value = "";
+    if (unitPetPolicyEl) unitPetPolicyEl.value = "";
     renderUnits();
   });
 
@@ -2941,6 +3222,11 @@ async function fillOneUnit(u){
     u.warnings.push("Listing enrichment failed: " + (e?.message || String(e)));
   }
 
+  // Manual pet policy override from UI (if provided)
+  if (u.petPolicyManual && typeof u.petPolicyManual === "string" && u.petPolicyManual.trim()) {
+    u.petPolicy = u.petPolicyManual.trim();
+  }
+
   const lat = u.lat, lon = u.lon;
   const dest = getDest();
 
@@ -2984,7 +3270,45 @@ async function fillOneUnit(u){
   u.metrics.crimeNightRiskLevel = nightRiskScore;
 
   // ----------------------------
-  // Grocery (OSM / Overpass)
+  
+
+  // ----------------------------
+  // Walkability (EPA Walkability Index)
+  // ----------------------------
+  u.status = "walkability...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const w = await fetchWalkabilityNatWalkInd(lat, lon);
+    u.metrics.walkNatWalkInd = isNum(w.natWalkInd) ? w.natWalkInd : null;
+    u.metrics.walkNatWalkIndLabel = (w.label || null);
+    u.metrics.walkabilityQueryUrl = w.url || null;
+  }catch(e){
+    u.warnings.push("Walkability query failed: " + (e?.message || String(e)));
+    u.metrics.walkNatWalkInd = null;
+    u.metrics.walkNatWalkIndLabel = null;
+    u.metrics.walkabilityQueryUrl = null;
+  }
+
+  // ----------------------------
+  // Noise (DOT Transportation Noise Map)
+  // ----------------------------
+  u.status = "noise...";
+  saveJSON(LS_UNITS, units);
+  renderUnits();
+
+  try{
+    const n = await fetchNoiseTransportDb(lat, lon);
+    u.metrics.noiseTransportDb = isNum(n.noiseDb) ? n.noiseDb : null;
+    u.metrics.noiseQueryUrl = n.url || null;
+  }catch(e){
+    u.warnings.push("Noise query failed: " + (e?.message || String(e)));
+    u.metrics.noiseTransportDb = null;
+    u.metrics.noiseQueryUrl = null;
+  }
+
+// Grocery (OSM / Overpass)
   // ----------------------------
   u.status = "grocery (OSM)...";
   saveJSON(LS_UNITS, units);
@@ -3199,6 +3523,37 @@ async function fillOneUnit(u){
   // =========================
   
 function buildEvidenceForAllUnits(units, template) {
+
+      // Walkability evidence (EPA Walkability Index)
+      const eWalk = pickDef(DEF_IDS.walkability, u);
+      if (eWalk) {
+        const wv = toNumOrNull(m.walkNatWalkInd ?? m.natWalkInd);
+        addExcerpt(eWalk, {
+          title: "EPA Walkability Index (NatWalkInd)",
+          text: (wv == null)
+            ? "No walkability index value returned for this point."
+            : `NatWalkInd: ${wv} (1–20, higher is more walkable).`,
+          url: (m.walkabilityQueryUrl || null)
+        });
+        setFact(eWalk, "walkability.epa_natwalkind", wv, exId);
+        outById.set(eWalk.id, finalizeEvidence(eWalk));
+      }
+
+      // Noise evidence (DOT / BTS Transportation Noise Map)
+      const eNoise = pickDef(DEF_IDS.noise, u);
+      if (eNoise) {
+        const nv = toNumOrNull(m.noiseTransportDb ?? m.noiseDb);
+        addExcerpt(eNoise, {
+          title: "National Transportation Noise Map",
+          text: (nv == null)
+            ? "No noise value returned for this point."
+            : `Estimated transportation noise level: ${nv} dB.`,
+          url: (m.noiseQueryUrl || null)
+        });
+        setFact(eNoise, "noise.transport_db", nv, exId);
+        outById.set(eNoise.id, finalizeEvidence(eNoise));
+      }
+
     // Contract-safe evidence builder with:
     // - canonical metric keys
     // - entityId aligned to candidateEntityIds (unitId)
@@ -3346,6 +3701,8 @@ function buildEvidenceForAllUnits(units, template) {
     const DEF_IDS = {
       listing: ["e_listing_primary", "e_listing", "e_unit_listing", "e_unit_listing_primary"],
       crime: ["e_crime_agg", "e_crime_socrata", "e_crime"],
+      walkability: ["e_walkability_epa"],
+      noise: ["e_noise_transport_bts"],
       grocery: ["e_osm_grocery", "e_grocery_osm"],
       explore: ["e_osm_explore", "e_explore_osm"],
       transit_commute: ["e_transit_commute_est", "e_transit_osm", "e_commute_estimate", "e_commute_est"],
@@ -3435,9 +3792,6 @@ function buildEvidenceForAllUnits(units, template) {
         setFact(eListing, "appliance.gas_stove_bool", (typeof u.gasStove === "boolean" ? u.gasStove : null), exId);
         setFact(eListing, "size.livable_area_sqft", toNumOrNull(u.areaSqft), exId);
         setFact(eListing, "view.open_view_score", toNumOrNull(u.openViewScore), exId);
-
-        const fit = computeOverallFitScore(u, template);
-        if (fit != null) setFact(eListing, "score.overall_fit", fit, exId);
 
         outById.set(eListing.id, finalize(eListing));
       }
@@ -3575,7 +3929,7 @@ function buildEvidenceForAllUnits(units, template) {
         throw new Error(`TaskType "${idx.taskType}" not present in taskType registry.`);
       }
 
-      const template = parseTemplate();
+      const template = patchTemplateForMilestoneB(parseTemplate());
       if (!units.length) throw new Error("还没有 units，请先 Add Unit。");
 
       // Update candidateEntityIds
