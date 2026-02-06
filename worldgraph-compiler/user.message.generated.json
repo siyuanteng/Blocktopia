@@ -8,7 +8,42 @@
         "tokenType": "cost",
         "unit": "usd_per_month",
         "meterKey": "money",
-        "formula": "money.rent + money.pet_rent_monthly + (money.pet_fee_one_time / 12)"
+        "formula": "money.rent + money.required_fees_monthly + money.pet_rent_monthly + (money.pet_fee_one_time / 12)"
+      },
+      "score.overall_fit": {
+        "label": "生活匹配度",
+        "kind": "score_1_100",
+        "tokenType": "return",
+        "meterKey": "growth",
+        "formula": "100 - (money.total_monthly_cost / 50) - time.commute_one_way"
+      },
+      "money.rent": {
+        "label": "Base rent",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd_per_month",
+        "meterKey": "money"
+      },
+      "money.required_fees_monthly": {
+        "label": "月度必缴费用（required fees）",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd_per_month",
+        "meterKey": "money"
+      },
+      "money.pet_rent_monthly": {
+        "label": "Pet rent (monthly)",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd_per_month",
+        "meterKey": "money"
+      },
+      "money.pet_fee_one_time": {
+        "label": "Pet fee (one-time)",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "usd",
+        "meterKey": "money"
       },
       "time.commute_one_way": {
         "label": "单程通勤",
@@ -17,24 +52,25 @@
         "unit": "minutes",
         "meterKey": "time"
       },
+      "transport.nearest_transit_m": {
+        "label": "最近轨道/地铁站距离",
+        "kind": "number",
+        "tokenType": "cost",
+        "unit": "meters",
+        "meterKey": "time"
+      },
+      "transport.parking_count_500m": {
+        "label": "500m内停车点数量（OSM/POI）",
+        "kind": "number",
+        "tokenType": "lever",
+        "unit": "count",
+        "meterKey": "convenience"
+      },
       "safety.night_walk_risk": {
         "label": "夜路安全风险",
         "kind": "score_1_5",
         "tokenType": "risk",
         "meterKey": "safety"
-      },
-      "policy.pets": {
-        "label": "宠物政策",
-        "kind": "policy",
-        "tokenType": "lever",
-        "meterKey": "convenience"
-      },
-      "score.overall_fit": {
-        "label": "生活匹配度",
-        "kind": "score_1_100",
-        "tokenType": "return",
-        "meterKey": "growth",
-        "formula": "100 - (money.total_monthly_cost / 50) - time.commute_one_way"
       },
       "safety.crime_12mo_500m": {
         "label": "近12个月500m内案件数",
@@ -64,19 +100,53 @@
         "unit": "count",
         "meterKey": "growth"
       },
-      "transport.nearest_transit_m": {
-        "label": "最近轨道/地铁站距离",
+      "policy.pets": {
+        "label": "宠物政策",
+        "kind": "policy",
+        "tokenType": "lever",
+        "meterKey": "convenience"
+      },
+      "walkability.epa_natwalkind": {
+        "label": "EPA Walkability Index (NatWalkInd)",
         "kind": "number",
-        "tokenType": "cost",
-        "unit": "meters",
+        "tokenType": "return",
+        "unit": "score_0_20",
+        "meterKey": "convenience"
+      },
+      "noise.transport_db": {
+        "label": "Transportation noise (dB)",
+        "kind": "number",
+        "tokenType": "risk",
+        "unit": "db",
+        "meterKey": "safety"
+      },
+      "money.budget_monthly_max": {
+        "label": "预算上限（每月）",
+        "kind": "number",
+        "tokenType": "constraint",
+        "unit": "usd_per_month",
+        "meterKey": "money"
+      },
+      "time.commute_one_way_max": {
+        "label": "通勤上限（单程）",
+        "kind": "number",
+        "tokenType": "constraint",
+        "unit": "minutes",
         "meterKey": "time"
       },
-      "transport.parking_count_500m": {
-        "label": "500m内停车点数量（OSM/POI）",
+      "preference.quiet_weight": {
+        "label": "偏好权重：安静",
         "kind": "number",
-        "tokenType": "lever",
-        "unit": "count",
-        "meterKey": "convenience"
+        "tokenType": "preference",
+        "unit": "ratio_0_1",
+        "meterKey": "growth"
+      },
+      "preference.explore_weight": {
+        "label": "偏好权重：探索",
+        "kind": "number",
+        "tokenType": "preference",
+        "unit": "ratio_0_1",
+        "meterKey": "growth"
       }
     }
   },
@@ -167,6 +237,10 @@
         "requiredTokenKeys": [
           "score.overall_fit",
           "money.total_monthly_cost",
+          "money.rent",
+          "money.required_fees_monthly",
+          "money.pet_rent_monthly",
+          "money.pet_fee_one_time",
           "time.commute_one_way",
           "transport.nearest_transit_m",
           "transport.parking_count_500m",
@@ -175,13 +249,14 @@
           "convenience.nearest_grocery_m",
           "convenience.grocery_count_800m",
           "explore.explore_count_800m",
-          "policy.pets"
+          "policy.pets",
+          "walkability.epa_natwalkind",
+          "noise.transport_db"
         ],
         "candidateEntityType": "rental_unit",
         "candidateEntityIds": [
-          "unit_ihn5te",
-          "unit_if467x",
-          "unit_uhz0f1"
+          "unit_stgyvr",
+          "unit_pjmd22"
         ],
         "metricBundleIds": [
           "bundle_housing_v1"
@@ -193,201 +268,1875 @@
     "evidence": [
       {
         "id": "e_budget_from_input_twin",
+        "evidenceTypeId": "e_budget_from_input_twin",
         "entityId": "input_twin",
         "entityType": "user_twin",
-        "priority": 5,
-        "sourceMeta": {
-          "title": "User input: budget",
-          "url": "",
-          "note": "internal://user_input"
-        },
+        "title": "User input: budget",
         "facts": {
-          "money": {},
           "money.budget_monthly_max": 2600
         },
-        "summary": "User-provided budget threshold from input twin.",
-        "viewMode": "input"
+        "factRefs": {
+          "money.budget_monthly_max": [
+            {
+              "excerptId": "ex_e_budget_from_input_twin"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_e_budget_from_input_twin",
+            "title": "User input: budget",
+            "text": "money.budget_monthly_max: 2600",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 1
+        }
       },
       {
         "id": "e_commute_from_input_twin",
+        "evidenceTypeId": "e_commute_from_input_twin",
         "entityId": "input_twin",
         "entityType": "user_twin",
-        "priority": 5,
-        "sourceMeta": {
-          "title": "User input: commute preference",
-          "url": "",
-          "note": "internal://user_input"
-        },
+        "title": "User input: commute preference",
         "facts": {
           "time.commute_one_way_max": 45
         },
-        "summary": "User-provided commute threshold from input twin.",
-        "viewMode": "input"
+        "factRefs": {
+          "time.commute_one_way_max": [
+            {
+              "excerptId": "ex_e_commute_from_input_twin"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_e_commute_from_input_twin",
+            "title": "User input: commute preference",
+            "text": "time.commute_one_way_max: 45",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 1
+        }
       },
       {
         "id": "e_pref_from_input_twin",
+        "evidenceTypeId": "e_pref_from_input_twin",
         "entityId": "input_twin",
         "entityType": "user_twin",
-        "priority": 5,
-        "sourceMeta": {
-          "title": "User input: preference weights",
-          "url": "",
-          "note": "internal://user_input"
-        },
+        "title": "User input: preference weights",
         "facts": {
           "preference.quiet_weight": 0.7,
           "preference.explore_weight": 0.5
         },
-        "summary": "User-provided preference weights from input twin.",
-        "viewMode": "input"
-      },
-      {
-        "id": "e_listing_unit_ihn5te",
-        "entityId": "unit_ihn5te",
-        "entityType": "rental_unit",
-        "purpose": "listing",
-        "retrieval": {
-          "method": "user_provided",
-          "status": "ok"
-        },
-        "viewMode": "input",
-        "contractOnly": false,
-        "excerpts": [
-          {
-            "id": "x_listing_unit_ihn5te",
-            "type": "text",
-            "content": "Listing fields:  | 360 East South Water Street, Chicago, IL 60601 | https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic"
-          }
-        ],
         "factRefs": {
-          "unit.title": [
-            "x_listing_unit_ihn5te"
+          "preference.quiet_weight": [
+            {
+              "excerptId": "ex_e_pref_from_input_twin"
+            }
           ],
-          "unit.address": [
-            "x_listing_unit_ihn5te"
-          ],
-          "unit.listing_url": [
-            "x_listing_unit_ihn5te"
+          "preference.explore_weight": [
+            {
+              "excerptId": "ex_e_pref_from_input_twin"
+            }
           ]
         },
+        "excerpts": [
+          {
+            "id": "ex_e_pref_from_input_twin",
+            "title": "User input: preference weights",
+            "text": "preference.quiet_weight: 0.7\npreference.explore_weight: 0.5",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 2
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_listing_primary",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_listing_primary",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
         "sourceMeta": {
           "url": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic",
-          "listingUrl": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic",
-          "title": "360 East South Water Street, Chicago, IL 60601",
+          "title": "Listing",
           "address": "360 East South Water Street, Chicago, IL 60601",
-          "lat": 41.8866885,
-          "lon": -87.61806467449304
+          "note": ""
         },
         "facts": {
-          "unit.title": null,
-          "unit.address": "360 East South Water Street, Chicago, IL 60601",
-          "unit.lat": 41.8866885,
-          "unit.lon": -87.61806467449304,
-          "unit.listing_url": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic"
+          "money.rent": 2500,
+          "money.required_fees_monthly": 120,
+          "money.pet_rent_monthly": 120,
+          "money.pet_fee_one_time": 100,
+          "policy.pets": "allowed"
         },
-        "summary": ""
-      },
-      {
-        "id": "e_listing_unit_if467x",
-        "entityId": "unit_if467x",
-        "entityType": "rental_unit",
-        "purpose": "listing",
-        "retrieval": {
-          "method": "user_provided",
-          "status": "ok"
-        },
-        "viewMode": "input",
-        "contractOnly": false,
-        "excerpts": [
-          {
-            "id": "x_listing_unit_if467x",
-            "type": "text",
-            "content": "Listing fields:  | 1035 W Van Buren St, Chicago, IL 60607 | http://www.landmarkwestloop.com/?rcstdid=Mg%3D%3D-YRjTEizZPgM%3D&utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmblisting"
-          }
-        ],
         "factRefs": {
-          "unit.title": [
-            "x_listing_unit_if467x"
+          "money.rent": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
           ],
-          "unit.address": [
-            "x_listing_unit_if467x"
+          "money.required_fees_monthly": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
           ],
-          "unit.listing_url": [
-            "x_listing_unit_if467x"
+          "money.pet_rent_monthly": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "money.pet_fee_one_time": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "policy.pets": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
           ]
         },
+        "excerpts": [
+          {
+            "id": "ex_qhyukb_lul4g4",
+            "title": "Listing snapshot",
+            "text": "Address: 360 East South Water Street, Chicago, IL 60601\nLat/Lon: 41.8866885, -87.61806467449304\nURL: https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic\nBase rent: $2500\nRequired fees: $120/mo\nPet rent: $120/mo\nPet fee/deposit: $100 one-time\nPets: allowed",
+            "sourceMeta": {
+              "url": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic",
+              "title": "Listing snapshot",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 5,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.33
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_crime_agg",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_crime_agg",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
         "sourceMeta": {
-          "url": "http://www.landmarkwestloop.com/?rcstdid=Mg%3D%3D-YRjTEizZPgM%3D&utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmblisting",
-          "listingUrl": "http://www.landmarkwestloop.com/?rcstdid=Mg%3D%3D-YRjTEizZPgM%3D&utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmblisting",
-          "title": "1035 W Van Buren St, Chicago, IL 60607",
-          "address": "1035 W Van Buren St, Chicago, IL 60607",
-          "lat": 41.8763405,
-          "lon": -87.65363973145267
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
         },
         "facts": {
-          "unit.title": null,
-          "unit.address": "1035 W Van Buren St, Chicago, IL 60607",
-          "unit.lat": 41.8763405,
-          "unit.lon": -87.65363973145267,
-          "unit.listing_url": "http://www.landmarkwestloop.com/?rcstdid=Mg%3D%3D-YRjTEizZPgM%3D&utm_source=googlemybusiness&utm_medium=organic&utm_campaign=gmblisting"
+          "safety.crime_12mo_500m": 15,
+          "safety.night_walk_risk": 4
         },
-        "summary": ""
-      },
-      {
-        "id": "e_listing_unit_uhz0f1",
-        "entityId": "unit_uhz0f1",
-        "entityType": "rental_unit",
-        "purpose": "listing",
-        "retrieval": {
-          "method": "user_provided",
-          "status": "ok"
-        },
-        "viewMode": "input",
-        "contractOnly": false,
-        "excerpts": [
-          {
-            "id": "x_listing_unit_uhz0f1",
-            "type": "text",
-            "content": "Listing fields:  | 234 W Polk St, Chicago, IL 60607 | https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing"
-          }
-        ],
         "factRefs": {
-          "unit.title": [
-            "x_listing_unit_uhz0f1"
+          "safety.crime_12mo_500m": [
+            {
+              "excerptId": "ex_g4hll6_gmdadq"
+            }
           ],
-          "unit.address": [
-            "x_listing_unit_uhz0f1"
-          ],
-          "unit.listing_url": [
-            "x_listing_unit_uhz0f1"
+          "safety.night_walk_risk": [
+            {
+              "excerptId": "ex_g4hll6_gmdadq"
+            }
           ]
         },
+        "excerpts": [
+          {
+            "id": "ex_g4hll6_gmdadq",
+            "title": "Chicago Open Data crime (12mo, 500m)",
+            "text": "Center: 41.88669, -87.61806\nWhere: within_circle(location, 41.8866885, -87.61806467449304, 500) AND primary_type IN ('HOMICIDE','CRIM SEXUAL ASSAULT','ROBBERY','AGGRAVATED ASSAULT','AGGRAVATED BATTERY') AND date >= '2025-02-05T23:49:54'\nQuery: https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8866885%2C+-87.61806467449304%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A49%3A54%27\nCount: 15\nNight risk: 4",
+            "sourceMeta": {
+              "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8866885%2C+-87.61806467449304%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A49%3A54%27",
+              "title": "Chicago Open Data crime (12mo, 500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_grocery",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_grocery",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "convenience.grocery_count_800m": 12,
+          "convenience.nearest_grocery_m": 161.06173356833477
+        },
+        "factRefs": {
+          "convenience.grocery_count_800m": [
+            {
+              "excerptId": "ex_fazjiv_bhestd"
+            }
+          ],
+          "convenience.nearest_grocery_m": [
+            {
+              "excerptId": "ex_fazjiv_bhestd"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_fazjiv_bhestd",
+            "title": "OSM groceries (800m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest: 161m\nCount: 12\nTop: Mariano's Fresh Market, CVS Pharmacy, Bockwinkel's, Walgreens, Whole Foods Market, 7-Eleven, Walgreens, Walgreens, Bockwinkel's, 7-Eleven",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM groceries (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_explore",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_explore",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "explore.explore_count_800m": 200
+        },
+        "factRefs": {
+          "explore.explore_count_800m": [
+            {
+              "excerptId": "ex_rg3738_xl7dtq"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_rg3738_xl7dtq",
+            "title": "OSM explore (800m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 200\nTop: Lakeshore East Park, Tre Dita, Drunken Bean, Subway, Amuse, The Palm Restaurant, Eggy's, (unnamed), Aqua Lifestyle Garden, Riverwalk East",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM explore (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 16,
+          "excerptsCount": 1,
+          "completeness": 0.06
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_transit_commute_est",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_transit_commute_est",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "time.commute_one_way": 19,
+          "transport.nearest_transit_m": 221.65634732136456
+        },
+        "factRefs": {
+          "time.commute_one_way": [
+            {
+              "excerptId": "ex_xy13bh_8thtg0"
+            }
+          ],
+          "transport.nearest_transit_m": [
+            {
+              "excerptId": "ex_xy13bh_8thtg0"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_xy13bh_8thtg0",
+            "title": "Transit + commute (estimate)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest transit: 222m\nCommute (one-way): 19 min\nDest: Chicago Union Station (default) (41.878642, -87.640511)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "Transit + commute (estimate)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_parking",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_parking",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "transport.parking_count_500m": 17
+        },
+        "factRefs": {
+          "transport.parking_count_500m": [
+            {
+              "excerptId": "ex_oxrwtp_178rwh"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_oxrwtp_178rwh",
+            "title": "OSM parking (500m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 17\nTop: Aqua Self Park, Village Market, (unnamed), (unnamed), (unnamed), Field Harbor, North Horbor Tower, (unnamed), (unnamed), Park Millennium",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM parking (500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_walkability_epa",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_walkability_epa",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "walkability.epa_natwalkind": 16.666666666666668
+        },
+        "factRefs": {
+          "walkability.epa_natwalkind": [
+            {
+              "excerptId": "ex_2143xg_f1dghh"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_2143xg_f1dghh",
+            "title": "EPA Walkability Index (NatWalkInd)",
+            "text": "NatWalkInd: 16.666666666666668",
+            "sourceMeta": {
+              "url": "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query?f=json&where=1%3D1&geometry=%7B%22x%22%3A-87.61806467449304%2C%22y%22%3A41.8866885%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NatWalkInd&returnGeometry=false&resultRecordCount=1",
+              "title": "EPA Walkability Index (NatWalkInd)",
+              "address": "",
+              "note": "{\"sourceType\":\"epa_arcgis\",\"retrievedAt\":\"2026-02-05T23:50:42.686Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_noise_transport_bts",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_noise_transport_bts",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "noise.transport_db": 47.45
+        },
+        "factRefs": {
+          "noise.transport_db": [
+            {
+              "excerptId": "ex_v36z27_vyisex"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_v36z27_vyisex",
+            "title": "BTS/NTAD Road Noise (dB)",
+            "text": "Transport noise (road): 47.45 dB; band=45.0 - 49.9",
+            "sourceMeta": {
+              "url": "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/tile/12/1522/1051",
+              "title": "BTS/NTAD Road Noise (dB)",
+              "address": "",
+              "note": "{\"sourceType\":\"usdot_bts_arcgis_tile\",\"legendUrl\":\"https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/legend?f=pjson\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_listing_primary",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_listing_primary",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
         "sourceMeta": {
           "url": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing",
-          "listingUrl": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing",
-          "title": "234 W Polk St, Chicago, IL 60607",
+          "title": "Listing",
           "address": "234 W Polk St, Chicago, IL 60607",
-          "lat": 41.8723916,
-          "lon": -87.63475289219707
+          "note": ""
         },
         "facts": {
-          "unit.title": null,
-          "unit.address": "234 W Polk St, Chicago, IL 60607",
-          "unit.lat": 41.8723916,
-          "unit.lon": -87.63475289219707,
-          "unit.listing_url": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing"
+          "money.rent": 2300,
+          "money.required_fees_monthly": 80,
+          "money.pet_rent_monthly": 60,
+          "money.pet_fee_one_time": 80,
+          "policy.pets": "allowed"
         },
-        "summary": ""
+        "factRefs": {
+          "money.rent": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.required_fees_monthly": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.pet_rent_monthly": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.pet_fee_one_time": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "policy.pets": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_wqaz53_y8ajow",
+            "title": "Listing snapshot",
+            "text": "Address: 234 W Polk St, Chicago, IL 60607\nLat/Lon: 41.8723916, -87.63475289219707\nURL: https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing\nBase rent: $2300\nRequired fees: $80/mo\nPet rent: $60/mo\nPet fee/deposit: $80 one-time\nPets: allowed",
+            "sourceMeta": {
+              "url": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing",
+              "title": "Listing snapshot",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 5,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.33
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_crime_agg",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_crime_agg",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "safety.crime_12mo_500m": 7,
+          "safety.night_walk_risk": 3
+        },
+        "factRefs": {
+          "safety.crime_12mo_500m": [
+            {
+              "excerptId": "ex_c5m58e_4jbspe"
+            }
+          ],
+          "safety.night_walk_risk": [
+            {
+              "excerptId": "ex_c5m58e_4jbspe"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_c5m58e_4jbspe",
+            "title": "Chicago Open Data crime (12mo, 500m)",
+            "text": "Center: 41.87239, -87.63475\nWhere: within_circle(location, 41.8723916, -87.63475289219707, 500) AND primary_type IN ('HOMICIDE','CRIM SEXUAL ASSAULT','ROBBERY','AGGRAVATED ASSAULT','AGGRAVATED BATTERY') AND date >= '2025-02-05T23:50:14'\nQuery: https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8723916%2C+-87.63475289219707%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A50%3A14%27\nCount: 7\nNight risk: 3",
+            "sourceMeta": {
+              "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8723916%2C+-87.63475289219707%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A50%3A14%27",
+              "title": "Chicago Open Data crime (12mo, 500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_grocery",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_grocery",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "convenience.grocery_count_800m": 20,
+          "convenience.nearest_grocery_m": 152.05962974826528
+        },
+        "factRefs": {
+          "convenience.grocery_count_800m": [
+            {
+              "excerptId": "ex_868k7i_hl7c09"
+            }
+          ],
+          "convenience.nearest_grocery_m": [
+            {
+              "excerptId": "ex_868k7i_hl7c09"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_868k7i_hl7c09",
+            "title": "OSM groceries (800m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest: 152m\nCount: 20\nTop: River City Market, Wells Pantry, Totto's Market, South Loop Market, 7-Eleven, CVS Pharmacy, Halsted Street Deli, Whole Foods Market, BP Shop, 7-Eleven",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM groceries (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_explore",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_explore",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "explore.explore_count_800m": 155
+        },
+        "factRefs": {
+          "explore.explore_count_800m": [
+            {
+              "excerptId": "ex_1kcom6_phyqds"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_1kcom6_phyqds",
+            "title": "OSM explore (800m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 155\nTop: (unnamed), Southbank Park, Sushi Plus Rotary Sushi Bar, (unnamed), Roosevelt Collection, Umai, D'Angelo Park, Dunkin', Half Sour, Subway",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM explore (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 16,
+          "excerptsCount": 1,
+          "completeness": 0.06
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_transit_commute_est",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_transit_commute_est",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "time.commute_one_way": 17,
+          "transport.nearest_transit_m": 337.8631759529963
+        },
+        "factRefs": {
+          "time.commute_one_way": [
+            {
+              "excerptId": "ex_j9yqk8_i3fp2z"
+            }
+          ],
+          "transport.nearest_transit_m": [
+            {
+              "excerptId": "ex_j9yqk8_i3fp2z"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_j9yqk8_i3fp2z",
+            "title": "Transit + commute (estimate)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest transit: 338m\nCommute (one-way): 17 min\nDest: Chicago Union Station (default) (41.878642, -87.640511)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "Transit + commute (estimate)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_parking",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_parking",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "transport.parking_count_500m": 29
+        },
+        "factRefs": {
+          "transport.parking_count_500m": [
+            {
+              "excerptId": "ex_gq40mf_5mvbi2"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_gq40mf_5mvbi2",
+            "title": "OSM parking (500m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 29\nTop: (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM parking (500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_walkability_epa",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_walkability_epa",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "walkability.epa_natwalkind": 14.333333333333332
+        },
+        "factRefs": {
+          "walkability.epa_natwalkind": [
+            {
+              "excerptId": "ex_m1k5sp_jdgfaz"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_m1k5sp_jdgfaz",
+            "title": "EPA Walkability Index (NatWalkInd)",
+            "text": "NatWalkInd: 14.333333333333332",
+            "sourceMeta": {
+              "url": "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query?f=json&where=1%3D1&geometry=%7B%22x%22%3A-87.63475289219707%2C%22y%22%3A41.8723916%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NatWalkInd&returnGeometry=false&resultRecordCount=1",
+              "title": "EPA Walkability Index (NatWalkInd)",
+              "address": "",
+              "note": "{\"sourceType\":\"epa_arcgis\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_noise_transport_bts",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_noise_transport_bts",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "noise.transport_db": 64.95
+        },
+        "factRefs": {
+          "noise.transport_db": [
+            {
+              "excerptId": "ex_rmvyvh_q4p1qo"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_rmvyvh_q4p1qo",
+            "title": "BTS/NTAD Road Noise (dB)",
+            "text": "Transport noise (road): 64.95 dB; band=60.0 - 69.9",
+            "sourceMeta": {
+              "url": "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/tile/12/1522/1050",
+              "title": "BTS/NTAD Road Noise (dB)",
+              "address": "",
+              "note": "{\"sourceType\":\"usdot_bts_arcgis_tile\",\"legendUrl\":\"https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/legend?f=pjson\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      }
+    ],
+    "evidences": [
+      {
+        "id": "e_budget_from_input_twin",
+        "evidenceTypeId": "e_budget_from_input_twin",
+        "entityId": "input_twin",
+        "entityType": "user_twin",
+        "title": "User input: budget",
+        "facts": {
+          "money.budget_monthly_max": 2600
+        },
+        "factRefs": {
+          "money.budget_monthly_max": [
+            {
+              "excerptId": "ex_e_budget_from_input_twin"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_e_budget_from_input_twin",
+            "title": "User input: budget",
+            "text": "money.budget_monthly_max: 2600",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 1
+        }
+      },
+      {
+        "id": "e_commute_from_input_twin",
+        "evidenceTypeId": "e_commute_from_input_twin",
+        "entityId": "input_twin",
+        "entityType": "user_twin",
+        "title": "User input: commute preference",
+        "facts": {
+          "time.commute_one_way_max": 45
+        },
+        "factRefs": {
+          "time.commute_one_way_max": [
+            {
+              "excerptId": "ex_e_commute_from_input_twin"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_e_commute_from_input_twin",
+            "title": "User input: commute preference",
+            "text": "time.commute_one_way_max: 45",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 1
+        }
+      },
+      {
+        "id": "e_pref_from_input_twin",
+        "evidenceTypeId": "e_pref_from_input_twin",
+        "entityId": "input_twin",
+        "entityType": "user_twin",
+        "title": "User input: preference weights",
+        "facts": {
+          "preference.quiet_weight": 0.7,
+          "preference.explore_weight": 0.5
+        },
+        "factRefs": {
+          "preference.quiet_weight": [
+            {
+              "excerptId": "ex_e_pref_from_input_twin"
+            }
+          ],
+          "preference.explore_weight": [
+            {
+              "excerptId": "ex_e_pref_from_input_twin"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_e_pref_from_input_twin",
+            "title": "User input: preference weights",
+            "text": "preference.quiet_weight: 0.7\npreference.explore_weight: 0.5",
+            "sourceMeta": {
+              "sourceType": "user_input",
+              "updatedAt": "2026-02-05T23:50:42.685Z"
+            }
+          }
+        ],
+        "updatedAt": "2026-02-05T23:50:42.685Z",
+        "status": "complete",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 2
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_listing_primary",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_listing_primary",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic",
+          "title": "Listing",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "money.rent": 2500,
+          "money.required_fees_monthly": 120,
+          "money.pet_rent_monthly": 120,
+          "money.pet_fee_one_time": 100,
+          "policy.pets": "allowed"
+        },
+        "factRefs": {
+          "money.rent": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "money.required_fees_monthly": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "money.pet_rent_monthly": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "money.pet_fee_one_time": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ],
+          "policy.pets": [
+            {
+              "excerptId": "ex_qhyukb_lul4g4"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_qhyukb_lul4g4",
+            "title": "Listing snapshot",
+            "text": "Address: 360 East South Water Street, Chicago, IL 60601\nLat/Lon: 41.8866885, -87.61806467449304\nURL: https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic\nBase rent: $2500\nRequired fees: $120/mo\nPet rent: $120/mo\nPet fee/deposit: $100 one-time\nPets: allowed",
+            "sourceMeta": {
+              "url": "https://www.shorehamtides.com/?utm_source=GBP&utm_medium=Organic",
+              "title": "Listing snapshot",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 5,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.33
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_crime_agg",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_crime_agg",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "safety.crime_12mo_500m": 15,
+          "safety.night_walk_risk": 4
+        },
+        "factRefs": {
+          "safety.crime_12mo_500m": [
+            {
+              "excerptId": "ex_g4hll6_gmdadq"
+            }
+          ],
+          "safety.night_walk_risk": [
+            {
+              "excerptId": "ex_g4hll6_gmdadq"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_g4hll6_gmdadq",
+            "title": "Chicago Open Data crime (12mo, 500m)",
+            "text": "Center: 41.88669, -87.61806\nWhere: within_circle(location, 41.8866885, -87.61806467449304, 500) AND primary_type IN ('HOMICIDE','CRIM SEXUAL ASSAULT','ROBBERY','AGGRAVATED ASSAULT','AGGRAVATED BATTERY') AND date >= '2025-02-05T23:49:54'\nQuery: https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8866885%2C+-87.61806467449304%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A49%3A54%27\nCount: 15\nNight risk: 4",
+            "sourceMeta": {
+              "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8866885%2C+-87.61806467449304%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A49%3A54%27",
+              "title": "Chicago Open Data crime (12mo, 500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_grocery",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_grocery",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "convenience.grocery_count_800m": 12,
+          "convenience.nearest_grocery_m": 161.06173356833477
+        },
+        "factRefs": {
+          "convenience.grocery_count_800m": [
+            {
+              "excerptId": "ex_fazjiv_bhestd"
+            }
+          ],
+          "convenience.nearest_grocery_m": [
+            {
+              "excerptId": "ex_fazjiv_bhestd"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_fazjiv_bhestd",
+            "title": "OSM groceries (800m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest: 161m\nCount: 12\nTop: Mariano's Fresh Market, CVS Pharmacy, Bockwinkel's, Walgreens, Whole Foods Market, 7-Eleven, Walgreens, Walgreens, Bockwinkel's, 7-Eleven",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM groceries (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_explore",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_explore",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "explore.explore_count_800m": 200
+        },
+        "factRefs": {
+          "explore.explore_count_800m": [
+            {
+              "excerptId": "ex_rg3738_xl7dtq"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_rg3738_xl7dtq",
+            "title": "OSM explore (800m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 200\nTop: Lakeshore East Park, Tre Dita, Drunken Bean, Subway, Amuse, The Palm Restaurant, Eggy's, (unnamed), Aqua Lifestyle Garden, Riverwalk East",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8866885%2C-87.61806467449304)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM explore (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 16,
+          "excerptsCount": 1,
+          "completeness": 0.06
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_transit_commute_est",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_transit_commute_est",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "time.commute_one_way": 19,
+          "transport.nearest_transit_m": 221.65634732136456
+        },
+        "factRefs": {
+          "time.commute_one_way": [
+            {
+              "excerptId": "ex_xy13bh_8thtg0"
+            }
+          ],
+          "transport.nearest_transit_m": [
+            {
+              "excerptId": "ex_xy13bh_8thtg0"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_xy13bh_8thtg0",
+            "title": "Transit + commute (estimate)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest transit: 222m\nCommute (one-way): 19 min\nDest: Chicago Union Station (default) (41.878642, -87.640511)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8866885%2C-87.61806467449304)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "Transit + commute (estimate)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_osm_parking",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_parking",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "transport.parking_count_500m": 17
+        },
+        "factRefs": {
+          "transport.parking_count_500m": [
+            {
+              "excerptId": "ex_oxrwtp_178rwh"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_oxrwtp_178rwh",
+            "title": "OSM parking (500m)",
+            "text": "Center: 41.88669, -87.61806\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 17\nTop: Aqua Self Park, Village Market, (unnamed), (unnamed), (unnamed), Field Harbor, North Horbor Tower, (unnamed), (unnamed), Park Millennium",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8866885%2C-87.61806467449304)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM parking (500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_walkability_epa",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_walkability_epa",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "walkability.epa_natwalkind": 16.666666666666668
+        },
+        "factRefs": {
+          "walkability.epa_natwalkind": [
+            {
+              "excerptId": "ex_2143xg_f1dghh"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_2143xg_f1dghh",
+            "title": "EPA Walkability Index (NatWalkInd)",
+            "text": "NatWalkInd: 16.666666666666668",
+            "sourceMeta": {
+              "url": "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query?f=json&where=1%3D1&geometry=%7B%22x%22%3A-87.61806467449304%2C%22y%22%3A41.8866885%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NatWalkInd&returnGeometry=false&resultRecordCount=1",
+              "title": "EPA Walkability Index (NatWalkInd)",
+              "address": "",
+              "note": "{\"sourceType\":\"epa_arcgis\",\"retrievedAt\":\"2026-02-05T23:50:42.686Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.686Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_stgyvr_e_noise_transport_bts",
+        "entityId": "unit_stgyvr",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_noise_transport_bts",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "360 East South Water Street, Chicago, IL 60601",
+          "note": ""
+        },
+        "facts": {
+          "noise.transport_db": 47.45
+        },
+        "factRefs": {
+          "noise.transport_db": [
+            {
+              "excerptId": "ex_v36z27_vyisex"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_v36z27_vyisex",
+            "title": "BTS/NTAD Road Noise (dB)",
+            "text": "Transport noise (road): 47.45 dB; band=45.0 - 49.9",
+            "sourceMeta": {
+              "url": "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/tile/12/1522/1051",
+              "title": "BTS/NTAD Road Noise (dB)",
+              "address": "",
+              "note": "{\"sourceType\":\"usdot_bts_arcgis_tile\",\"legendUrl\":\"https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/legend?f=pjson\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_listing_primary",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_listing_primary",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing",
+          "title": "Listing",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "money.rent": 2300,
+          "money.required_fees_monthly": 80,
+          "money.pet_rent_monthly": 60,
+          "money.pet_fee_one_time": 80,
+          "policy.pets": "allowed"
+        },
+        "factRefs": {
+          "money.rent": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.required_fees_monthly": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.pet_rent_monthly": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "money.pet_fee_one_time": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ],
+          "policy.pets": [
+            {
+              "excerptId": "ex_wqaz53_y8ajow"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_wqaz53_y8ajow",
+            "title": "Listing snapshot",
+            "text": "Address: 234 W Polk St, Chicago, IL 60607\nLat/Lon: 41.8723916, -87.63475289219707\nURL: https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing\nBase rent: $2300\nRequired fees: $80/mo\nPet rent: $60/mo\nPet fee/deposit: $80 one-time\nPets: allowed",
+            "sourceMeta": {
+              "url": "https://www.thereedapts.com/?utm_source=GoogleLocalListing&utm_medium=organic&utm_campaign=TheReed_GoogleLocalListing",
+              "title": "Listing snapshot",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 5,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.33
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_crime_agg",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_crime_agg",
+        "purpose": "fact_source",
+        "priority": 1,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "safety.crime_12mo_500m": 7,
+          "safety.night_walk_risk": 3
+        },
+        "factRefs": {
+          "safety.crime_12mo_500m": [
+            {
+              "excerptId": "ex_c5m58e_4jbspe"
+            }
+          ],
+          "safety.night_walk_risk": [
+            {
+              "excerptId": "ex_c5m58e_4jbspe"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_c5m58e_4jbspe",
+            "title": "Chicago Open Data crime (12mo, 500m)",
+            "text": "Center: 41.87239, -87.63475\nWhere: within_circle(location, 41.8723916, -87.63475289219707, 500) AND primary_type IN ('HOMICIDE','CRIM SEXUAL ASSAULT','ROBBERY','AGGRAVATED ASSAULT','AGGRAVATED BATTERY') AND date >= '2025-02-05T23:50:14'\nQuery: https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8723916%2C+-87.63475289219707%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A50%3A14%27\nCount: 7\nNight risk: 3",
+            "sourceMeta": {
+              "url": "https://data.cityofchicago.org/resource/ijzp-q8t2.json?%24select=count%28*%29+as+c&%24where=within_circle%28location%2C+41.8723916%2C+-87.63475289219707%2C+500%29+AND+primary_type+IN+%28%27HOMICIDE%27%2C%27CRIM+SEXUAL+ASSAULT%27%2C%27ROBBERY%27%2C%27AGGRAVATED+ASSAULT%27%2C%27AGGRAVATED+BATTERY%27%29+AND+date+%3E%3D+%272025-02-05T23%3A50%3A14%27",
+              "title": "Chicago Open Data crime (12mo, 500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_grocery",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_grocery",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "convenience.grocery_count_800m": 20,
+          "convenience.nearest_grocery_m": 152.05962974826528
+        },
+        "factRefs": {
+          "convenience.grocery_count_800m": [
+            {
+              "excerptId": "ex_868k7i_hl7c09"
+            }
+          ],
+          "convenience.nearest_grocery_m": [
+            {
+              "excerptId": "ex_868k7i_hl7c09"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_868k7i_hl7c09",
+            "title": "OSM groceries (800m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest: 152m\nCount: 20\nTop: River City Market, Wells Pantry, Totto's Market, South Loop Market, 7-Eleven, CVS Pharmacy, Halsted Street Deli, Whole Foods Market, BP Shop, 7-Eleven",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bshop~%22%5E(supermarket%7Cconvenience%7Cgrocery%7Cgreengrocer%7Cdeli)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dpharmacy%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM groceries (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_explore",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_explore",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "explore.explore_count_800m": 155
+        },
+        "factRefs": {
+          "explore.explore_count_800m": [
+            {
+              "excerptId": "ex_1kcom6_phyqds"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_1kcom6_phyqds",
+            "title": "OSM explore (800m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 155\nTop: (unnamed), Southbank Park, Sushi Plus Rotary Sushi Bar, (unnamed), Roosevelt Collection, Umai, D'Angelo Park, Dunkin', Half Sour, Subway",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bamenity~%22%5E(restaurant%7Ccafe%7Cbar%7Cpub%7Cfast_food)%24%22%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Bleisure%3Dpark%5D%3B%0A%0A%20%20node(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20way(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A%20%20relation(around%3A800%2C41.8723916%2C-87.63475289219707)%5Btourism~%22%5E(museum%7Cattraction)%24%22%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM explore (800m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 16,
+          "excerptsCount": 1,
+          "completeness": 0.06
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_transit_commute_est",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_transit_commute_est",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "time.commute_one_way": 17,
+          "transport.nearest_transit_m": 337.8631759529963
+        },
+        "factRefs": {
+          "time.commute_one_way": [
+            {
+              "excerptId": "ex_j9yqk8_i3fp2z"
+            }
+          ],
+          "transport.nearest_transit_m": [
+            {
+              "excerptId": "ex_j9yqk8_i3fp2z"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_j9yqk8_i3fp2z",
+            "title": "Transit + commute (estimate)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nNearest transit: 338m\nCommute (one-way): 17 min\nDest: Chicago Union Station (default) (41.878642, -87.640511)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20way(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%20%20relation(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bpublic_transport%3Dstation%5D%3B%0A%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Brailway%3Dsubway_entrance%5D%3B%0A%20%20node(around%3A1200%2C41.8723916%2C-87.63475289219707)%5Bhighway%3Dbus_stop%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "Transit + commute (estimate)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 2,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.13
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_osm_parking",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_osm_parking",
+        "purpose": "fact_source",
+        "priority": 3,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "transport.parking_count_500m": 29
+        },
+        "factRefs": {
+          "transport.parking_count_500m": [
+            {
+              "excerptId": "ex_gq40mf_5mvbi2"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_gq40mf_5mvbi2",
+            "title": "OSM parking (500m)",
+            "text": "Center: 41.87239, -87.63475\nOverpass Turbo: https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B\nCount: 29\nTop: (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed), (unnamed)",
+            "sourceMeta": {
+              "url": "https://overpass-turbo.eu/?Q=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%0A(%0A%20%20node(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20way(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A%20%20relation(around%3A500%2C41.8723916%2C-87.63475289219707)%5Bamenity%3Dparking%5D%3B%0A)%3B%0Aout%20center%20tags%3B",
+              "title": "OSM parking (500m)",
+              "address": "",
+              "note": ""
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_walkability_epa",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_walkability_epa",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "walkability.epa_natwalkind": 14.333333333333332
+        },
+        "factRefs": {
+          "walkability.epa_natwalkind": [
+            {
+              "excerptId": "ex_m1k5sp_jdgfaz"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_m1k5sp_jdgfaz",
+            "title": "EPA Walkability Index (NatWalkInd)",
+            "text": "NatWalkInd: 14.333333333333332",
+            "sourceMeta": {
+              "url": "https://geodata.epa.gov/arcgis/rest/services/OA/WalkabilityIndex/MapServer/0/query?f=json&where=1%3D1&geometry=%7B%22x%22%3A-87.63475289219707%2C%22y%22%3A41.8723916%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=NatWalkInd&returnGeometry=false&resultRecordCount=1",
+              "title": "EPA Walkability Index (NatWalkInd)",
+              "address": "",
+              "note": "{\"sourceType\":\"epa_arcgis\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
+      },
+      {
+        "id": "e_unit_pjmd22_e_noise_transport_bts",
+        "entityId": "unit_pjmd22",
+        "entityType": "rental_unit",
+        "evidenceTypeId": "e_noise_transport_bts",
+        "purpose": "fact_source",
+        "priority": 2,
+        "retrievalMethod": "manual",
+        "sourceMeta": {
+          "url": "",
+          "title": "",
+          "address": "234 W Polk St, Chicago, IL 60607",
+          "note": ""
+        },
+        "facts": {
+          "noise.transport_db": 64.95
+        },
+        "factRefs": {
+          "noise.transport_db": [
+            {
+              "excerptId": "ex_rmvyvh_q4p1qo"
+            }
+          ]
+        },
+        "excerpts": [
+          {
+            "id": "ex_rmvyvh_q4p1qo",
+            "title": "BTS/NTAD Road Noise (dB)",
+            "text": "Transport noise (road): 64.95 dB; band=60.0 - 69.9",
+            "sourceMeta": {
+              "url": "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/tile/12/1522/1050",
+              "title": "BTS/NTAD Road Noise (dB)",
+              "address": "",
+              "note": "{\"sourceType\":\"usdot_bts_arcgis_tile\",\"legendUrl\":\"https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer/legend?f=pjson\",\"retrievedAt\":\"2026-02-05T23:50:42.687Z\"}"
+            }
+          }
+        ],
+        "status": "filled",
+        "updatedAt": "2026-02-05T23:50:42.687Z",
+        "coverage": {
+          "factsFilled": 1,
+          "factsTotal": 15,
+          "excerptsCount": 1,
+          "completeness": 0.07
+        }
       }
     ]
   },
   "metric_bundles": {
     "bundle_housing_v1": {
       "label": "Housing (Hackathon v1)",
-      "description": "A small, stable set of housing signals for safety, grocery, explore, and transport used for event triggering in the simulator.",
+      "description": "A small, stable set of housing signals for safety, grocery, explore, transport, and open-data signals (walkability/noise).",
       "tokenKeys": [
         "score.overall_fit",
         "money.total_monthly_cost",
+        "money.rent",
+        "money.required_fees_monthly",
+        "money.pet_rent_monthly",
+        "money.pet_fee_one_time",
         "time.commute_one_way",
         "transport.nearest_transit_m",
         "transport.parking_count_500m",
@@ -396,7 +2145,9 @@
         "convenience.nearest_grocery_m",
         "convenience.grocery_count_800m",
         "explore.explore_count_800m",
-        "policy.pets"
+        "policy.pets",
+        "walkability.epa_natwalkind",
+        "noise.transport_db"
       ]
     }
   }

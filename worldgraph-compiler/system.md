@@ -115,6 +115,22 @@ Each token object MUST include:
 - `evidenceRefs` (list of **excerptId** strings; empty list if none)
 
 ### 5.3 Direct binding for leaf metrics (MANDATORY)
+
+### 5.3.1 Evidence pack field compatibility (IMPORTANT)
+The Evidence Pack may provide evidence items under either:
+- `evidence_pack.evidence` (preferred), OR
+- `evidence_pack.evidences` (legacy alias)
+
+When reading evidence items, treat them as the same array:
+`evidenceItems = evidence_pack.evidence ?? evidence_pack.evidences ?? []`.
+
+### 5.3.2 factRefs shape compatibility (IMPORTANT)
+For a leaf metricKey, `factRefs[metricKey]` may be either:
+- an array of excerptId strings, OR
+- an array of objects like `{ "excerptId": "<id>" }`.
+
+When emitting `token.evidenceRefs`, normalize to an array of excerptId strings.
+
 For **leaf metrics** (registry metric without a formula):
 - `token.value` MUST be taken from `evidence_pack.evidence[*].facts[metricKey]`.
 - If no evidence has a non-empty value at `facts[metricKey]`, `token.value` MUST be `null`.
@@ -152,18 +168,81 @@ If no evidence has a non-empty `facts[metricKey]`, the token is `null` and has n
 This policy ensures you do not “blindly” pick values based only on type name or priority.
 
 ### 5.5 Severity rules (MANDATORY)
-`token.severity` MUST always be present.
+`token.severity` MUST always be present and MUST be one of: `"low"`, `"medium"`, `"high"`.
 
+You MUST compute severity deterministically using only the supplied inputs (User Twin, Decision Context, Evidence Pack, Metric Catalog). Do NOT invent external facts.
+
+Apply this algorithm in order (first-match priority; within a step use max severity where multiple rules apply):
+
+**Step A — Hard constraints override (user_twin.constraints[]):**
+- Let `constraints = user_twin.constraints ?? []`.
+- For each constraint `c` where `c.metric === metricKey`:
+  - Let `lhs = token.value`.
+  - Let `rhs = user_twin.userValues?.[c.valueFrom]?.value` (if present).
+  - If `lhs` is null OR `rhs` is null: severity = `"medium"`.
+  - Else evaluate the operator `c.op` (`<=`, `<`, `>=`, `>`, `==`, `!=`):
+    - If the constraint is satisfied: severity = `"low"`.
+    - If the constraint is violated:
+      - If `c.hard === true`: severity = `"high"`.
+      - Else: severity = `"medium"`.
+
+If multiple constraints match, take the maximum severity by the ordering: `high > medium > low`.
+
+**Step B — Score tokens reflect constraint status:**
+For tokens whose key starts with `"score."` OR whose registry entry has `tokenType: "return"`:
+- If ANY hard constraint in `user_twin.constraints[]` is violated for this option block (based on the already-computed token values of those constraint metrics): severity = `"high"`.
+- Else if ALL hard constraints are satisfied: severity = `"low"`.
+- Else: severity = `"medium"`.
+
+**Step C — Triggered risk events (user_twin.triggers[]):**
+- Let `triggers = user_twin.triggers ?? []`.
+- For each trigger `t` where `t.metric === metricKey`, evaluate `t.op` against `rhs = user_twin.userValues?.[t.valueFrom]?.value` using the same comparison logic as Step A.
+- If the trigger condition is met: severity = max(current, `"high"`).
+
+**Step D — Risk-scale heuristics (only when Step A did not apply and token.value is numeric):**
+If `metricKey` starts with `"safety."` OR the registry entry for `metricKey` has `tokenType: "risk"`:
+- value >= 4  → `"high"`
+- value <= 2  → `"low"`
+- otherwise   → `"medium"`
+
+**Step E — Fallback:**
 - If the registry defines a default severity for `metricKey`, use it.
-- Otherwise set `severity` to `"medium"`.
+- Otherwise: severity = `"medium"`.
 
-Do NOT omit the field.
+
+
+**Step F — Relative ranking fallback (signal boost):**
+- If severity is still always landing on `"medium"` after Steps A–E, compute a within-taskArea relative severity for this metricKey across option blocks with numeric values.
+- Directionality heuristics:
+  - Higher value is worse (lower-is-better): `money.*`, `cost.*`, `time.*`, `commute.*`, `noise.*`, `risk.*`, `crime*`, `sound*`.
+  - Lower value is worse (higher-is-better): `walk*`, `daylight*`, `view*`, `score.*` (except `score.penalty*`).
+  - If unknown: keep `"medium"`.
+- Rank options; best => `"low"`, worst => `"high"`, others => `"medium"` (ties stay `"medium"`).
+
+Do NOT omit `severity` for any token.
+
+
 
 ### 5.6 Derived metrics (formulas)
 For registry metrics with a `formula`:
 - Compute `token.value` by applying the formula to other token values (within the same option block).
-- `token.evidenceRefs` MUST be the union of excerptIds from all referenced input tokens.
-- Do not invent citations.
+- Do NOT invent citations.
+
+**EvidenceRefs closure rule (IMPORTANT):**
+For a formula metric `K`, `token.evidenceRefs` MUST be the union of excerptIds from ALL *leaf* metrics that `K` depends on, directly or indirectly.
+
+Define:
+- `deps(K)`: metric keys referenced in `K.formula`, recursively expanded through any referenced metrics that themselves have `formula`.
+- `leafDeps(K)`: keys in `deps(K)` whose registry entry does NOT have `formula`.
+
+Then:
+- `token.evidenceRefs` MUST be the union of `token.evidenceRefs` for every token whose `key` is in `leafDeps(K)` (within the same option block).
+- De-duplicate excerptIds.
+- Order deterministically: primary sort by the registry order of the contributing `leafDeps` key; secondary sort lexicographically by excerptId.
+- If the union is empty, emit `[]`.
+
+This prevents incomplete citations on metrics like `score.overall_fit` when intermediate derived metrics exist. Dependency expansion MUST use metric_catalog formulas even if intermediate derived metrics are not emitted as tokens.
+
 
 ---
 
@@ -194,7 +273,8 @@ Edge evidenceRefs (if used) MUST be excerptIds (same rule as tokens).
 
 The top-level `evidence[]` array MUST include ONLY evidence excerpts that are actually referenced by:
 - any `token.evidenceRefs`, or
-- any `edge.evidenceRefs`.
+- any `edge.evidenceRefs`, or
+- any option block `primaryEvidenceId` (treat `primaryEvidenceId` as an implicit reference).
 
 Each evidence item in output represents ONE excerpt:
 - `id`: excerptId
@@ -225,3 +305,9 @@ If no option blocks are created:
 - Never reorder tokens beyond registry order.
 - If ties occur, resolve ties by stable string ordering on ids.
 
+primaryExcerptId selection:
+- Let X be the set of excerptIds in e*.excerpts[].
+- Choose the lexicographically smallest excerptId in X as primaryExcerptId.
+- If X is empty, set primaryExcerptId = null.
+
+Important: evidence[] in the final output is excerpt-level, so primaryEvidenceId MUST reference an excerptId (not an evidence item id).
