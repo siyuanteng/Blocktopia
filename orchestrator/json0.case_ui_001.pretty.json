@@ -1,0 +1,28 @@
+﻿{
+    "schemaVersion":  "1.0.0",
+    "core_facts":  [
+
+                   ],
+    "preferences":  [
+
+                    ],
+    "needs_confirmation":  [
+                               {
+                                   "key":  "user_onboarding_purpose",
+                                   "question":  "您好！很高兴为您服务。为了更好地为您开启数字孪生之旅，您能告诉我您主要希望我在哪些方面为您提供帮助，或者您的主要兴趣领域是什么吗？",
+                                   "reason":  "用户启动了初始化流程，需要明确其核心目标和偏好以构建基础画像。",
+                                   "evidenceRefIds":  [
+                                                          "ue_user_input"
+                                                      ]
+                               }
+                           ],
+    "evidence_index":  [
+                           {
+                               "id":  "ue_user_input",
+                               "type":  "text",
+                               "source":  "user_input",
+                               "timestamp":  "2026-02-06T05:40:57.033Z",
+                               "content":  "hello user twin"
+                           }
+                       ]
+}

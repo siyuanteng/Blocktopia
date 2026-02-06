@@ -42,6 +42,12 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
 .signal { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .signal span { background: #f6f6f6; border: 1px solid #eee; padding: 4px 8px; border-radius: 999px; font-size: 12px; }
 
+
+    .running { color: #8a6d3b; font-size: 12px; }
+    .warn { color: #8a6d3b; font-size: 12px; }
+    .err { color: #b00020; font-size: 12px; }
+    .ok { color: #0b6b2f; font-size: 12px; }
+
 </style>
 </head>
 <body>
@@ -51,12 +57,35 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
     B：给每个 unit 一个地址或坐标 → 一键拉取/计算四类指标 → 写回 facts → 导出 user message → 粘到 World Compiler 编译
   </p>
 
+  <noscript>
+    <div class="card" style="border-color:#b00020;background:#fff5f5;">
+      <strong style="color:#b00020;">⚠️ JavaScript 被禁用或被预览器拦截</strong>
+      <p style="margin:8px 0 0;color:#b00020;font-size:12px;">
+        这个页面必须运行 JavaScript。请不要用 VS Code / IDE 的 HTML Preview（很多会禁用脚本），
+        请用浏览器直接打开，或用本地服务器访问（推荐）。
+      </p>
+    </div>
+  </noscript>
+
+  <div class="card" id="diagCard" style="border-color:#e5e7eb;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <strong>运行诊断（Debug）</strong>
+      <span class="pill" id="jsBootPill">JS: unknown</span>
+    </div>
+    <p class="muted" id="diagHint" style="margin-top:8px;">
+      如果你点击按钮“完全没反应”，先看这里：应该会出现 “JS: ok / last click … / errors …”。<br/>
+      推荐用本地服务器打开：PowerShell 进入该文件夹后运行 <code>python -m http.server 5173</code>，然后访问 <code>http://localhost:5173/index.html</code>。
+    </p>
+    <pre id="diagLog" class="muted" style="white-space:pre-wrap;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:10px;margin-top:8px;"></pre>
+  </div>
+
+
   <div class="row">
     <div class="col">
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>1) 粘贴 user message 模板 JSON</strong>
-          <button class="ghost" id="loadStub">Load Stub (仅演示)</button>
+          <button class="ghost" id="loadStub" type="button">Load Stub (仅演示)</button>
         </div>
         <p class="muted">
           把你那份模板（例如 <code>user.message.hackathon.ABC.json</code>）全部粘贴进来。
@@ -79,8 +108,8 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
           <input id="destLon" placeholder="dest lon（可选）" />
         </div>
         <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-          <button id="geocodeDest" class="primary">Geocode Destination</button>
-          <button id="useUnion" class="ghost">Use Union Station Default</button>
+          <button id="geocodeDest" class="primary" type="button">Geocode Destination</button>
+          <button id="useUnion" class="ghost" type="button">Use Union Station Default</button>
         </div>
         <p id="destStatus" class="muted"></p>
       </div>
@@ -115,8 +144,8 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
         </div>
 
         <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-          <button class="primary" id="addUnit">Add Unit</button>
-          <button id="clearUnits" class="ghost">Clear Units</button>
+          <button class="primary" id="addUnit" type="button">Add Unit</button>
+          <button id="clearUnits" class="ghost" type="button">Clear Units</button>
         </div>
 
         <div class="hr"></div>
@@ -131,7 +160,7 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>4) Milestone B：一键自动补齐四类指标</strong>
-          <button id="autoFillB" class="primary">Auto-fill (Milestone B)</button>
+          <button id="autoFillB" class="primary" type="button">Auto-fill (Milestone B)</button>
         </div>
         <p class="muted">
           会为每个 unit 写入以下 facts（四类全做）：<br/>
@@ -141,17 +170,44 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
           交通停车：<code>transport.nearest_transit_m</code> + <code>transport.parking_count_500m</code> + <code>time.commute_one_way</code>（OSM + 目的地粗估）<br/>
           步行/噪音：<code>walkability.epa_natwalkind</code>（EPA） + <code>noise.transport_db</code>（USDOT ArcGIS）
         </p>
-        <p id="bStatus" class="muted"></p>
+        
+        <details style="margin:12px 0; padding:12px; border:1px dashed #ddd; border-radius:12px;">
+          <summary><strong>3.5) Listing URL RAG（可选：Gemini URL Context + Google Search grounding）</strong></summary>
+          <p class="muted" style="margin-top:8px;">
+            仅用于<strong>从 listing URL 自动补齐</strong>：rent / fees / pet policy / address（如页面本身没有价格，会自动“发散”去同域相邻页面或用 Search grounding 补齐）。<br/>
+            生成的 JSON2 会写入 <code>retrievalMethod: rag_url_context</code> / <code>rag_search_grounded</code> + excerpts/snippets，WorldGraph Compiler 阶段严格只读 JSON2（不再检索）。
+          </p>
+          <div class="grid2" style="margin-top:8px;">
+            <input id="geminiKey" type="password" placeholder="Gemini API key（仅保存在本机浏览器 localStorage）" />
+            <input id="geminiModel" placeholder="Model（例如：gemini-3-flash-preview）" />
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+            <label class="small"><input type="checkbox" id="geminiUseUrlContext" checked /> URL context tool</label>
+            <label class="small"><input type="checkbox" id="geminiUseSearch" checked /> Google Search grounding（失败/缺失时发散）</label>
+            <label class="small"><input type="checkbox" id="geminiAutoEnrich" checked /> Milestone B 自动补齐 listing</label>
+          </div>
+          <div class="grid2" style="margin-top:8px;">
+            <input id="geminiMaxUrls" placeholder="最多跟随 URL 数（默认 6）" />
+            <input id="geminiMaxSnippets" placeholder="最多 snippets（默认 8）" />
+          </div>
+          <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+            <button id="testListingRag" class="ghost" type="button">Test parse current Listing URL</button>
+            <button id="clearGeminiCfg" class="ghost" type="button">Clear Gemini config</button>
+          </div>
+          <pre id="geminiStatus" class="muted" style="white-space:pre-wrap; margin-top:10px;"></pre>
+        </details>
+
+<p id="bStatus" class="muted"></p>
       </div>
 
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>5) 生成组装后的 user message JSON（给 World Compiler 用）</strong>
-          <button id="copyOut" class="ghost">Copy Output</button>
+          <button id="copyOut" class="ghost" type="button">Copy Output</button>
         </div>
         <div style="display:flex; gap: 10px; margin: 10px 0; flex-wrap: wrap;">
-          <button class="primary" id="generate">Generate user message</button>
-          <button class="ghost" id="download">Download JSON</button>
+          <button class="primary" id="generate" type="button">Generate user message</button>
+          <button class="ghost" id="download" type="button">Download JSON</button>
         </div>
         <p id="genStatus" class="muted"></p>
         <textarea id="outputJson" placeholder="输出会出现在这里..."></textarea>
@@ -169,6 +225,37 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
 
 <script>
 (() => {
+
+  // =========================
+  // Diagnostics (UI visible)
+  // =========================
+  const __diagEl = document.getElementById("diagLog");
+  const __bootPill = document.getElementById("jsBootPill");
+  function __diag(msg){
+    try{
+      const line = `[${new Date().toISOString()}] ${msg}`;
+      if (__diagEl) __diagEl.textContent = (__diagEl.textContent ? (__diagEl.textContent + "\n") : "") + line;
+      if (console && console.log) console.log(line);
+    }catch(e){}
+  }
+  function __setBoot(status){
+    if(__bootPill){ __bootPill.textContent = `JS: ${status}`; }
+  }
+  __setBoot("ok");
+  __diag("Boot: script executed");
+  __diag(`Location: ${location.href}`);
+  document.addEventListener("click", (ev) => {
+    const t = ev.target;
+    const id = t && t.id ? `#${t.id}` : (t && t.tagName ? t.tagName.toLowerCase() : "unknown");
+    __diag(`Click: ${id}`);
+  }, true);
+  window.addEventListener("error", (e) => {
+    __diag(`ERROR: ${e.message || e}`);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    __diag(`UNHANDLED REJECTION: ${e.reason && e.reason.message ? e.reason.message : String(e.reason)}`);
+  });
+
   // =========================
   // Storage
   // =========================
@@ -3080,8 +3167,8 @@ function renderPoiDetails(title, list){
     const actions = document.createElement("div");
     actions.className = "unit-actions";
     actions.innerHTML = `
-      <button class="ghost" data-action="geocode_unit" data-idx="${i}">Geocode this unit</button>
-      <button class="ghost" data-action="remove_unit" data-idx="${i}">Remove</button>
+      <button class="ghost" data-action="geocode_unit" data-idx="${i}" type="button">Geocode this unit</button>
+      <button class="ghost" data-action="remove_unit" data-idx="${i}" type="button">Remove</button>
     `;
 
     header.appendChild(title);
@@ -3299,7 +3386,102 @@ function renderPoiDetails(title, list){
     renderUnits();
   });
 
+  
   // =========================
+  // 3.5) Gemini config UI (stored locally)
+  // =========================
+  (function initGeminiUI(){
+    const keyEl = document.getElementById("geminiKey");
+    const modelEl = document.getElementById("geminiModel");
+    const useUrlEl = document.getElementById("geminiUseUrlContext");
+    const useSearchEl = document.getElementById("geminiUseSearch");
+    const autoEl = document.getElementById("geminiAutoEnrich");
+    const maxUrlsEl = document.getElementById("geminiMaxUrls");
+    const maxSnipEl = document.getElementById("geminiMaxSnippets");
+    const statusEl = document.getElementById("geminiStatus");
+    const testBtn = document.getElementById("testListingRag");
+    const clearBtn = document.getElementById("clearGeminiCfg");
+
+    if (!keyEl || !modelEl || !useUrlEl || !useSearchEl || !autoEl || !maxUrlsEl || !maxSnipEl || !statusEl || !testBtn || !clearBtn) return;
+
+    function renderGeminiStatus(extra){
+      const cfg = loadGeminiCfg();
+      const ok = !!(cfg.apiKey && cfg.model);
+      statusEl.textContent =
+        `Gemini ${ok ? "已配置" : "未配置（可选）"}\n` +
+        `model: ${cfg.model || "(empty)"}\n` +
+        `URL context: ${cfg.useUrlContext ? "on" : "off"} | Search grounding: ${cfg.useSearch ? "on" : "off"} | auto-enrich: ${cfg.autoEnrich ? "on" : "off"}\n` +
+        `maxUrls: ${cfg.maxUrls} | maxSnippets: ${cfg.maxSnippets}\n` +
+        (extra ? `\n${extra}` : "");
+    }
+
+    const cfg0 = loadGeminiCfg();
+    keyEl.value = cfg0.apiKey || "";
+    modelEl.value = cfg0.model || DEFAULT_GEMINI_MODEL;
+    useUrlEl.checked = !!cfg0.useUrlContext;
+    useSearchEl.checked = !!cfg0.useSearch;
+    autoEl.checked = !!cfg0.autoEnrich;
+    maxUrlsEl.value = String(cfg0.maxUrls || 6);
+    maxSnipEl.value = String(cfg0.maxSnippets || 8);
+    renderGeminiStatus();
+
+    function onAnyInput(){
+      saveGeminiCfg({
+        apiKey: keyEl.value.trim(),
+        model: (modelEl.value || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
+        useUrlContext: !!useUrlEl.checked,
+        useSearch: !!useSearchEl.checked,
+        autoEnrich: !!autoEl.checked,
+        maxUrls: maxUrlsEl.value,
+        maxSnippets: maxSnipEl.value
+      });
+      renderGeminiStatus();
+    }
+
+    ["input","change"].forEach(evt=>{
+      keyEl.addEventListener(evt, onAnyInput);
+      modelEl.addEventListener(evt, onAnyInput);
+      useUrlEl.addEventListener(evt, onAnyInput);
+      useSearchEl.addEventListener(evt, onAnyInput);
+      autoEl.addEventListener(evt, onAnyInput);
+      maxUrlsEl.addEventListener(evt, onAnyInput);
+      maxSnipEl.addEventListener(evt, onAnyInput);
+    });
+
+    clearBtn.addEventListener("click", ()=>{
+      localStorage.removeItem(LS_GEMINI_CFG);
+      const c = loadGeminiCfg();
+      keyEl.value = c.apiKey || "";
+      modelEl.value = c.model || DEFAULT_GEMINI_MODEL;
+      useUrlEl.checked = !!c.useUrlContext;
+      useSearchEl.checked = !!c.useSearch;
+      autoEl.checked = !!c.autoEnrich;
+      maxUrlsEl.value = String(c.maxUrls || 6);
+      maxSnipEl.value = String(c.maxSnippets || 8);
+      renderGeminiStatus("已清空配置。");
+    });
+
+    testBtn.addEventListener("click", async ()=>{
+      try{
+        onAnyInput();
+        const url = (document.getElementById("listingUrl")?.value || "").trim()
+          || (units && units[0] ? (units[0].url || units[0].listingUrl || "") : "");
+        if (!url) throw new Error("请先在 3) 的 Listing URL 输入框里填一个 URL（或先 Add Unit）。");
+        renderGeminiStatus("Testing…");
+        const out = await runListingRag(url);
+        renderGeminiStatus("Test parse 输出：\n" + JSON.stringify({
+          extracted: out.extracted,
+          plan: out.plan && { missing_fields: out.plan.missing_fields, followup_urls: out.plan.followup_urls, followup_queries: out.plan.followup_queries, notes: out.plan.notes },
+          meta: out.meta
+        }, null, 2));
+      }catch(e){
+        renderGeminiStatus("Test failed: " + (e?.message || String(e)));
+      }
+    });
+  })();
+
+
+// =========================
   // Milestone B: Auto-fill metrics
   // =========================
   
@@ -3423,6 +3605,202 @@ function _parsePetMoney(text, kind){
   return Number.isFinite(v) ? v : null;
 }
 
+
+// =========================
+// Gemini RAG (Planner -> Retriever/Extractor) for listing URLs (Milestone B only)
+// =========================
+const LS_GEMINI_CFG = "bt_gemini_cfg_v1";
+const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
+
+function loadGeminiCfg(){
+  const raw = localStorage.getItem(LS_GEMINI_CFG);
+  let cfg = {};
+  try { cfg = raw ? JSON.parse(raw) : {}; } catch { cfg = {}; }
+  cfg = (cfg && typeof cfg === "object") ? cfg : {};
+  return {
+    apiKey: (cfg.apiKey || "").trim(),
+    model: (cfg.model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
+    useUrlContext: (cfg.useUrlContext !== false),
+    useSearch: (cfg.useSearch !== false), // default ON
+    autoEnrich: (cfg.autoEnrich !== false),
+    maxUrls: Number.isFinite(+cfg.maxUrls) ? Math.max(1, Math.min(10, +cfg.maxUrls)) : 6,
+    maxSnippets: Number.isFinite(+cfg.maxSnippets) ? Math.max(1, Math.min(12, +cfg.maxSnippets)) : 8,
+  };
+}
+function saveGeminiCfg(next){
+  const cfg = loadGeminiCfg();
+  const merged = { ...cfg, ...(next||{}) };
+  localStorage.setItem(LS_GEMINI_CFG, JSON.stringify(merged));
+  return merged;
+}
+function stripJsonFences(s){
+  const t = String(s||"").trim();
+  const m = t.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  return m ? m[1].trim() : t;
+}
+function safeParseJson(s){
+  const t = stripJsonFences(s);
+  try { return JSON.parse(t); } catch { return null; }
+}
+
+async function callGeminiGenerate({ promptText, tools, apiKey, model, temperature=0.1, maxOutputTokens=768 }){
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const body = {
+    contents: [{ role: "user", parts: [{ text: String(promptText) }] }],
+    tools: tools || [],
+    generationConfig: { temperature, maxOutputTokens }
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify(body)
+  });
+  const json = await res.json().catch(()=>null);
+  if (!res.ok){
+    const msg = (json && (json.error?.message || json.message)) ? (json.error?.message || json.message) : `HTTP ${res.status}`;
+    throw new Error(`Gemini generateContent failed: ${msg}`);
+  }
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const textOut = parts.map(p=>p?.text||"").join("").trim();
+  const meta = {
+    url_context_metadata: json?.url_context_metadata || json?.urlContextMetadata || null,
+    grounding_metadata: json?.grounding_metadata || json?.groundingMetadata || null,
+    usage_metadata: json?.usage_metadata || json?.usageMetadata || null,
+    prompt_feedback: json?.prompt_feedback || json?.promptFeedback || null
+  };
+  return { textOut, raw: json, meta };
+}
+
+function buildLikelySameOriginUrls(seedUrl){
+  try{
+    const u = new URL(seedUrl);
+    const origin = u.origin;
+    return [
+      origin + "/floorplans",
+      origin + "/featuredfloorplans/featured-floor-plans",
+      origin + "/amenities",
+      origin + "/pets",
+      origin + "/contact",
+      origin + "/location"
+    ];
+  } catch {
+    return [];
+  }
+}
+
+async function planListingExpansion(seedUrl, cfg){
+  const host = (()=>{ try { return new URL(seedUrl).host; } catch { return ""; } })();
+  const prompt = `
+You are planning a controlled multi-hop retrieval to fill missing apartment listing facts.
+Seed URL: ${seedUrl}
+
+Goal fields:
+- title
+- base_rent_usd
+- required_fees_monthly_usd
+- pet_policy (allowed | conditional | not_allowed | unknown)
+- pet_rent_monthly_usd
+- pet_fee_one_time_usd
+- address
+
+Return JSON only:
+{
+  "missing_fields": [ ... ],
+  "followup_urls": [ ... ],
+  "followup_queries": [ ... ],
+  "notes": "short"
+}
+
+Rules:
+- Prefer SAME HOST: ${host}; https only.
+- Max followup_urls: ${cfg.maxUrls}.
+- Max followup_queries: 4 (use site:${host} ...).
+- Do NOT invent numeric values.
+`.trim();
+
+  const tools = [];
+  if (cfg.useUrlContext) tools.push({ url_context: {} });
+  if (cfg.useSearch) tools.push({ google_search: {} });
+
+  const { textOut, meta } = await callGeminiGenerate({ promptText: prompt, tools, apiKey: cfg.apiKey, model: cfg.model, temperature: 0.1, maxOutputTokens: 512 });
+  const plan = safeParseJson(textOut) || { missing_fields: [], followup_urls: [], followup_queries: [], notes: "parse_failed" };
+
+  const likely = buildLikelySameOriginUrls(seedUrl);
+  const outUrls = new Set([ ...(Array.isArray(plan.followup_urls)?plan.followup_urls:[]) ]);
+  for (const u of likely){
+    if (outUrls.size >= cfg.maxUrls) break;
+    outUrls.add(u);
+  }
+  plan.followup_urls = Array.from(outUrls).slice(0, cfg.maxUrls);
+  plan._meta = meta;
+  return plan;
+}
+
+async function extractListingMultiHop(seedUrl, plan, cfg){
+  const host = (()=>{ try { return new URL(seedUrl).host; } catch { return ""; } })();
+  const urls = [seedUrl, ...(Array.isArray(plan?.followup_urls)?plan.followup_urls:[])].filter(Boolean);
+  const queries = (Array.isArray(plan?.followup_queries)?plan.followup_queries:[]).filter(Boolean);
+
+  const prompt = `
+Extract apartment listing facts using URL context and/or Google Search grounding.
+
+Seed URL: ${seedUrl}
+
+You may use these URLs:
+${urls.map(u=>`- ${u}`).join("\n")}
+
+If needed, run these search queries:
+${queries.length?queries.map(q=>`- ${q}`).join("\n"): `- site:${host} pet policy\n- site:${host} "starting at" rent\n- site:${host} fees`}
+
+Return JSON only:
+{
+  "title": string|null,
+  "address": string|null,
+  "base_rent_usd": number|null,
+  "required_fees_monthly_usd": number|null,
+  "pet_policy": "allowed"|"conditional"|"not_allowed"|"unknown"|null,
+  "pet_rent_monthly_usd": number|null,
+  "pet_fee_one_time_usd": number|null,
+  "supporting_snippets": [
+    { "field": string, "url": string, "title": string|null, "text": string }
+  ]
+}
+
+Rules:
+- Do NOT guess; if not found return null/unknown.
+- supporting_snippets max ${cfg.maxSnippets}; each text <= 280 chars; must support the field.
+- Prefer same-host (${host}) sources when available.
+`.trim();
+
+  const tools = [];
+  if (cfg.useUrlContext) tools.push({ url_context: {} });
+  if (cfg.useSearch) tools.push({ google_search: {} });
+
+  const { textOut, meta } = await callGeminiGenerate({ promptText: prompt, tools, apiKey: cfg.apiKey, model: cfg.model, temperature: 0.1, maxOutputTokens: 768 });
+  const extracted = safeParseJson(textOut) || {
+    title: null, address: null,
+    base_rent_usd: null, required_fees_monthly_usd: null,
+    pet_policy: null, pet_rent_monthly_usd: null, pet_fee_one_time_usd: null,
+    supporting_snippets: []
+  };
+  return { extracted, meta };
+}
+
+async function runListingRag(seedUrl){
+  const cfg = loadGeminiCfg();
+  if (!cfg.apiKey || !cfg.model) throw new Error("Gemini not configured (missing apiKey/model).");
+  const plan = await planListingExpansion(seedUrl, cfg);
+  const { extracted, meta } = await extractListingMultiHop(seedUrl, plan, cfg);
+  return { plan, extracted, meta, cfgUsed: { model: cfg.model, useUrlContext: cfg.useUrlContext, useSearch: cfg.useSearch } };
+}
+
+// =========================
+// End Gemini RAG
+// =========================
+
 async function enrichFromListingUrl(u){
   if (!u || typeof u !== "object") return;
   if (u._listingEnriched) return;
@@ -3430,32 +3808,72 @@ async function enrichFromListingUrl(u){
   const url = (u.url || u.listingUrl || "").trim();
   if (!_hasHttpUrl(url)) { u._listingEnriched = true; return; }
 
+  u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+
+  // 1) Try Gemini multi-hop RAG (Planner -> Extractor) if configured + enabled
+  const gcfg = loadGeminiCfg();
+  const allowGemini = !!(gcfg.apiKey && gcfg.model && gcfg.autoEnrich);
+  if (allowGemini){
+    try{
+      const rag = await runListingRag(url);
+      u.metrics.listingRag = {
+        extracted: rag.extracted,
+        plan: rag.plan,
+        meta: rag.meta,
+        cfgUsed: rag.cfgUsed,
+        retrievedAt: nowISO(),
+        seedUrl: url
+      };
+
+      const ex = rag.extracted || {};
+      if (!u.name && ex.title) u.name = ex.title;
+      if (!u.address && ex.address) u.address = ex.address;
+
+      if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && _toNumOrNull(ex.base_rent_usd) != null) {
+        u.baseRentUsd = _toNumOrNull(ex.base_rent_usd);
+      }
+      if (_toNumOrNull(u.requiredFeesUsd) == null && _toNumOrNull(ex.required_fees_monthly_usd) != null) {
+        u.requiredFeesUsd = _toNumOrNull(ex.required_fees_monthly_usd);
+      }
+      if (!u.petPolicy && ex.pet_policy) u.petPolicy = String(ex.pet_policy);
+      if (_toNumOrNull(u.petRentMonthly) == null && _toNumOrNull(ex.pet_rent_monthly_usd) != null) {
+        u.petRentMonthly = _toNumOrNull(ex.pet_rent_monthly_usd);
+      }
+      if (_toNumOrNull(u.petFeeOneTime) == null && _toNumOrNull(ex.pet_fee_one_time_usd) != null) {
+        u.petFeeOneTime = _toNumOrNull(ex.pet_fee_one_time_usd);
+      }
+    }catch(e){
+      u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
+      u.warnings.push("Gemini RAG failed (fallback to jina): " + (e?.message || String(e)));
+    }
+  }
+
+  // 2) Fallback: Jina text proxy + regex heuristics (keep original behavior)
   try{
     const text = await fetchTextViaJina(url);
-    if (!text) { u._listingEnriched = true; return; }
+    if (text){
+      const cands = _extractUsdCandidates(text);
 
-    const cands = _extractUsdCandidates(text);
+      const baseRent = _pickBestBaseRent(cands);
+      const monthlyTotal = _pickBestMonthlyTotal(cands);
+      const petPolicy = _parsePetPolicy(text);
+      const petRent = _parsePetMoney(text, "rent");
+      const petFee = _parsePetMoney(text, "fee");
 
-    const baseRent = _pickBestBaseRent(cands);
-    const monthlyTotal = _pickBestMonthlyTotal(cands);
-    const petPolicy = _parsePetPolicy(text);
-    const petRent = _parsePetMoney(text, "rent");
-    const petFee = _parsePetMoney(text, "fee");
-
-    if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && baseRent != null) {
-      u.baseRentUsd = baseRent;
+      if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && baseRent != null) {
+        u.baseRentUsd = baseRent;
+      }
+      if (_toNumOrNull(u.totalEstimateUsd) == null && monthlyTotal != null) {
+        u.totalEstimateUsd = monthlyTotal;
+      }
+      if (_toNumOrNull(u.requiredFeesUsd) == null && baseRent != null && monthlyTotal != null) {
+        const diff = monthlyTotal - baseRent;
+        if (diff >= 0 && diff <= 3000) u.requiredFeesUsd = Math.round(diff);
+      }
+      if (!u.petPolicy && petPolicy) u.petPolicy = petPolicy;
+      if (_toNumOrNull(u.petRentMonthly) == null && petRent != null) u.petRentMonthly = petRent;
+      if (_toNumOrNull(u.petFeeOneTime) == null && petFee != null) u.petFeeOneTime = petFee;
     }
-    if (_toNumOrNull(u.totalEstimateUsd) == null && monthlyTotal != null) {
-      u.totalEstimateUsd = monthlyTotal;
-    }
-    if (_toNumOrNull(u.requiredFeesUsd) == null && baseRent != null && monthlyTotal != null) {
-      const diff = monthlyTotal - baseRent;
-      if (diff >= 0 && diff <= 3000) u.requiredFeesUsd = Math.round(diff);
-    }
-    if (!u.petPolicy && petPolicy) u.petPolicy = petPolicy;
-    if (_toNumOrNull(u.petRentMonthly) == null && petRent != null) u.petRentMonthly = petRent;
-    if (_toNumOrNull(u.petFeeOneTime) == null && petFee != null) u.petFeeOneTime = petFee;
-
   } catch(e){
     u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
     u.warnings.push("Listing parse failed: " + (e?.message || String(e)));
@@ -3463,6 +3881,7 @@ async function enrichFromListingUrl(u){
     u._listingEnriched = true;
   }
 
+  // Derived totals
   const rent = _toNumOrNull(u.rentUsd ?? u.baseRentUsd);
   const fees = _toNumOrNull(u.requiredFeesUsd);
   const pr = _toNumOrNull(u.petRentMonthly);
@@ -3962,7 +4381,7 @@ const CANON_MAP = {
         evidenceTypeId: def.id,
         purpose: def.purpose || "fact_source",
         priority: def.priority || "medium",
-        retrievalMethod: def.retrievalMethod || "manual",
+        retrievalMethod: def.retrievalMethod || "open-data",
         sourceMeta: normalizeSourceMeta({ url: "", title: "", address: u.address || "", note: "" }),
         facts,
         factRefs,
@@ -3993,6 +4412,13 @@ const CANON_MAP = {
         text: String(text),
         sourceMeta,
       });
+
+      // Minimal repair: if evidence-level sourceMeta looks "missing", backfill from excerpt
+      if (ev && ev.sourceMeta) {
+        if (!ev.sourceMeta.url && sourceMeta.url) ev.sourceMeta.url = sourceMeta.url;
+        if (!ev.sourceMeta.title && sourceMeta.title) ev.sourceMeta.title = sourceMeta.title;
+      }
+
       return exId;
     }
 
@@ -4028,13 +4454,16 @@ const CANON_MAP = {
 
       ev.status = (nonNullFacts > 0) ? "filled" : "contract_only";
       compactEvidence(ev);
-      const emittedFacts = Object.keys(ev.facts || {}).length;
+
+      // Coverage policy (口径A): factsTotal = "需要 evidence 填的事实数" => fixed 15 for rental_unit
+      const factsTotal = (ev.entityType === "rental_unit") ? 15 : totalContractSlots;
+      const factsFilled = Math.min(nonNullFacts, factsTotal);
 
       ev.coverage = {
-        factsFilled: emittedFacts,
-        factsTotal: totalContractSlots,
+        factsFilled,
+        factsTotal,
         excerptsCount: nonEmptyEx,
-        completeness: totalContractSlots ? Math.round((emittedFacts / totalContractSlots) * 100) / 100 : 0
+        completeness: factsTotal ? Math.round((factsFilled / factsTotal) * 100) / 100 : 0
       };
       return ev;
     }
@@ -4067,7 +4496,13 @@ const CANON_MAP = {
       // Listing evidence (always keep)
       const eListing = pickDef(DEF_IDS.listing, u);
       if (eListing) {
-        eListing.retrievalMethod = "manual";
+        // Listing: if Gemini RAG ran during Milestone B, mark as rag_*; otherwise treat as open-data/manual snapshot
+        const _rag = (u.metrics && typeof u.metrics === "object") ? u.metrics.listingRag : null;
+        if (_rag && _rag.meta && (_rag.meta.url_context_metadata || _rag.meta.grounding_metadata)) {
+          eListing.retrievalMethod = _rag.meta.grounding_metadata ? "rag_search_grounded" : "rag_url_context";
+        } else {
+          eListing.retrievalMethod = "open-data";
+        }
         eListing.purpose = "fact_source";
         eListing.sourceMeta = normalizeSourceMeta({
           url: (u.url || u.listingUrl || ""),
@@ -4102,6 +4537,45 @@ const CANON_MAP = {
           url: (u.url || u.listingUrl || "")
         });
 
+        // If Gemini RAG ran, add explicit RAG excerpts/snippets (so JSON2 shows retrieval trace)
+        let exIdForFacts = exId;
+        try{
+          const rag = (u.metrics && typeof u.metrics === "object") ? u.metrics.listingRag : null;
+          if (rag && rag.extracted){
+            const meta = {
+              method: "planner->extractor",
+              model: rag.cfgUsed?.model || loadGeminiCfg().model,
+              tools: { url_context: !!rag.cfgUsed?.useUrlContext, google_search: !!rag.cfgUsed?.useSearch },
+              seedUrl: rag.seedUrl || (u.url || u.listingUrl || ""),
+              retrievedAt: rag.retrievedAt || nowISO()
+            };
+            const exRag = addExcerpt(eListing, {
+              title: "Gemini RAG extraction (URL context / Search grounding)",
+              text: JSON.stringify(rag.extracted, null, 2),
+              url: (u.url || u.listingUrl || ""),
+              meta
+            });
+            if (exRag) exIdForFacts = exRag;
+
+            const snips = Array.isArray(rag.extracted.supporting_snippets) ? rag.extracted.supporting_snippets : [];
+            const byField = {};
+            for (const s of snips){
+              if (!s || !s.text) continue;
+              const exS = addExcerpt(eListing, {
+                title: `Snippet: ${s.field || "support"}`,
+                text: String(s.text).slice(0, 800),
+                url: s.url || (u.url || u.listingUrl || ""),
+                meta: { field: s.field || null }
+              });
+              if (exS && s.field && !byField[s.field]) byField[s.field] = exS;
+            }
+            const pick = (field)=> byField[field] || exIdForFacts;
+            eListing._ragExcerptByField = { pick };
+          }
+        }catch(_e){}
+
+
+
         // Price + cost fields (align with metric_catalog formulas)
         const _baseRent = toNumOrNull(u.rentUsd ?? u.baseRentUsd);
         const _fees = toNumOrNull(u.requiredFeesUsd);
@@ -4114,15 +4588,15 @@ const CANON_MAP = {
           _totalMonthly = Math.round(_rentPlusFees + (_petRent || 0) + ((_petFee || 0) / 12));
         }
 
-        setFact(eListing, "money.rent", _baseRent, exId);
-        setFact(eListing, "money.required_fees_monthly", _fees, exId);
-        setFact(eListing, "money.pet_rent_monthly", _petRent, exId);
-        setFact(eListing, "money.pet_fee_one_time", _petFee, exId);
+        setFact(eListing, "money.rent", _baseRent, (eListing._ragExcerptByField?.pick("base_rent_usd") || exIdForFacts || exId));
+        setFact(eListing, "money.required_fees_monthly", _fees, (eListing._ragExcerptByField?.pick("required_fees_monthly_usd") || exIdForFacts || exId));
+        setFact(eListing, "money.pet_rent_monthly", _petRent, (eListing._ragExcerptByField?.pick("pet_rent_monthly_usd") || exIdForFacts || exId));
+        setFact(eListing, "money.pet_fee_one_time", _petFee, (eListing._ragExcerptByField?.pick("pet_fee_one_time_usd") || exIdForFacts || exId));
         // money.total_monthly_cost is formula-derived in metric_catalog; do not emit as a fact.
 
         // Pet policy: emit enum value (unknown allowed until user selects)
         if (u.petPolicy) {
-        setFact(eListing, "policy.pets", String(u.petPolicy), exId);
+        setFact(eListing, "policy.pets", String(u.petPolicy), (eListing._ragExcerptByField?.pick("pet_policy") || exIdForFacts || exId));
         }
 // Optional user-entered fields
         setFact(eListing, "laundry.in_unit_wd_bool", (typeof u.inUnitWD === "boolean" ? u.inUnitWD : null), exId);

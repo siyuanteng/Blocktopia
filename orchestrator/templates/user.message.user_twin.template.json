@@ -1,0 +1,26 @@
+{
+  "context": {
+    "now": "__NOW__",
+    "caseId": "__CASE_ID__",
+    "locale": "zh-CN",
+    "taskType": "user_twin_onboarding"
+  },
+  "decisionGoal": {
+    "mode": "profile_only",
+    "note": "Do NOT make any decisions. Only extract user preferences/constraints/unknowns into JSON0."
+  },
+  "decisionStage": "onboarding",
+  "decision_context": {
+    "tasks": [],
+    "candidates": []
+  },
+  "userEvidence": [
+    {
+      "id": "ue_user_input",
+      "type": "text",
+      "source": "user_input",
+      "timestamp": "__NOW__",
+      "content": "__USER_TWIN_TEXT__"
+    }
+  ]
+}
