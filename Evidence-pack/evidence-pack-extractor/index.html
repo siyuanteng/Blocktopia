@@ -42,12 +42,6 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
 .signal { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .signal span { background: #f6f6f6; border: 1px solid #eee; padding: 4px 8px; border-radius: 999px; font-size: 12px; }
 
-
-    .running { color: #8a6d3b; font-size: 12px; }
-    .warn { color: #8a6d3b; font-size: 12px; }
-    .err { color: #b00020; font-size: 12px; }
-    .ok { color: #0b6b2f; font-size: 12px; }
-
 </style>
 </head>
 <body>
@@ -57,35 +51,12 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
     B：给每个 unit 一个地址或坐标 → 一键拉取/计算四类指标 → 写回 facts → 导出 user message → 粘到 World Compiler 编译
   </p>
 
-  <noscript>
-    <div class="card" style="border-color:#b00020;background:#fff5f5;">
-      <strong style="color:#b00020;">⚠️ JavaScript 被禁用或被预览器拦截</strong>
-      <p style="margin:8px 0 0;color:#b00020;font-size:12px;">
-        这个页面必须运行 JavaScript。请不要用 VS Code / IDE 的 HTML Preview（很多会禁用脚本），
-        请用浏览器直接打开，或用本地服务器访问（推荐）。
-      </p>
-    </div>
-  </noscript>
-
-  <div class="card" id="diagCard" style="border-color:#e5e7eb;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-      <strong>运行诊断（Debug）</strong>
-      <span class="pill" id="jsBootPill">JS: unknown</span>
-    </div>
-    <p class="muted" id="diagHint" style="margin-top:8px;">
-      如果你点击按钮“完全没反应”，先看这里：应该会出现 “JS: ok / last click … / errors …”。<br/>
-      推荐用本地服务器打开：PowerShell 进入该文件夹后运行 <code>python -m http.server 5173</code>，然后访问 <code>http://localhost:5173/index.html</code>。
-    </p>
-    <pre id="diagLog" class="muted" style="white-space:pre-wrap;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:10px;margin-top:8px;"></pre>
-  </div>
-
-
   <div class="row">
     <div class="col">
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>1) 粘贴 user message 模板 JSON</strong>
-          <button class="ghost" id="loadStub" type="button">Load Stub (仅演示)</button>
+          <button class="ghost" id="loadStub">Load Stub (仅演示)</button>
         </div>
         <p class="muted">
           把你那份模板（例如 <code>user.message.hackathon.ABC.json</code>）全部粘贴进来。
@@ -108,8 +79,8 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
           <input id="destLon" placeholder="dest lon（可选）" />
         </div>
         <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-          <button id="geocodeDest" class="primary" type="button">Geocode Destination</button>
-          <button id="useUnion" class="ghost" type="button">Use Union Station Default</button>
+          <button id="geocodeDest" class="primary">Geocode Destination</button>
+          <button id="useUnion" class="ghost">Use Union Station Default</button>
         </div>
         <p id="destStatus" class="muted"></p>
       </div>
@@ -144,8 +115,8 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
         </div>
 
         <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-          <button class="primary" id="addUnit" type="button">Add Unit</button>
-          <button id="clearUnits" class="ghost" type="button">Clear Units</button>
+          <button class="primary" id="addUnit">Add Unit</button>
+          <button id="clearUnits" class="ghost">Clear Units</button>
         </div>
 
         <div class="hr"></div>
@@ -160,7 +131,7 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>4) Milestone B：一键自动补齐四类指标</strong>
-          <button id="autoFillB" class="primary" type="button">Auto-fill (Milestone B)</button>
+          <button id="autoFillB" class="primary">Auto-fill (Milestone B)</button>
         </div>
         <p class="muted">
           会为每个 unit 写入以下 facts（四类全做）：<br/>
@@ -171,43 +142,48 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
           步行/噪音：<code>walkability.epa_natwalkind</code>（EPA） + <code>noise.transport_db</code>（USDOT ArcGIS）
         </p>
         
-        <details style="margin:12px 0; padding:12px; border:1px dashed #ddd; border-radius:12px;">
-          <summary><strong>3.5) Listing URL RAG（可选：Gemini URL Context + Google Search grounding）</strong></summary>
+        <details class="card" style="margin-top:12px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.03);">
+          <summary style="cursor:pointer; font-weight:600;">3.5) Listing URL RAG（可选：Gemini URL Context + 可选 Search grounding）</summary>
           <p class="muted" style="margin-top:8px;">
-            仅用于<strong>从 listing URL 自动补齐</strong>：rent / fees / pet policy / address（如页面本身没有价格，会自动“发散”去同域相邻页面或用 Search grounding 补齐）。<br/>
-            生成的 JSON2 会写入 <code>retrievalMethod: rag_url_context</code> / <code>rag_search_grounded</code> + excerpts/snippets，WorldGraph Compiler 阶段严格只读 JSON2（不再检索）。
+            用于从“用户提供的 listing link”自动补齐：<code>money.rent</code> / <code>money.required_fees_monthly</code> / <code>policy.pets</code> 等。
+            推荐用法：先 Add 完所有 units → 直接点 <strong>Auto-fill (Milestone B)</strong>，RAG 会按 unit 的 listingUrl 自动跑，不需要逐个点。
           </p>
-          <div class="grid2" style="margin-top:8px;">
-            <input id="geminiKey" type="password" placeholder="Gemini API key（仅保存在本机浏览器 localStorage）" />
-            <input id="geminiModel" placeholder="Model（例如：gemini-3-flash-preview）" />
+
+          <div class="grid2" style="margin-top:10px;">
+            <input id="geminiApiKey" placeholder="Gemini API Key（仅保存在本地浏览器）" />
+            <input id="geminiModel" placeholder="Model（例如 gemini-3-flash-preview）" />
           </div>
-          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
-            <label class="small"><input type="checkbox" id="geminiUseUrlContext" checked /> URL context tool</label>
-            <label class="small"><input type="checkbox" id="geminiUseSearch" checked /> Google Search grounding（失败/缺失时发散）</label>
-            <label class="small"><input type="checkbox" id="geminiAutoEnrich" checked /> Milestone B 自动补齐 listing</label>
+
+          <div style="display:flex; gap:12px; margin-top:10px; flex-wrap: wrap;">
+            <label class="small"><input id="geminiEnable" type="checkbox" checked /> 启用 RAG</label>
+            <label class="small"><input id="geminiUseUrlContext" type="checkbox" checked /> URL context</label>
+            <label class="small"><input id="geminiUseSearch" type="checkbox" checked /> Google Search grounding（兜底）</label>
+        <label class="small"><input id="geminiUseDdgSearch" type="checkbox" /> 外部搜索（DDG via Jina，可被 451/429 阻断，默认关闭）</label>
+            <label class="small"><input id="geminiRequireGrounding" type="checkbox" /> 强制必须产生 groundingMetadata（否则报错）</label>
+            <label class="small"><input id="geminiAutoEnrich" type="checkbox" checked /> Milestone B 时自动对每个 unit 跑</label>
+            <label class="small"><input id="geminiForceRun" type="checkbox" /> 即使已手动填，也强制跑一次（仅抓取证据，不覆盖你填的数值）</label>
           </div>
-          <div class="grid2" style="margin-top:8px;">
-            <input id="geminiMaxUrls" placeholder="最多跟随 URL 数（默认 6）" />
-            <input id="geminiMaxSnippets" placeholder="最多 snippets（默认 8）" />
+
+          <div style="display:flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+            <button id="testParseListing" class="ghost" type="button">Test parse current Listing URL</button>
+            <button id="clearGeminiKey" class="ghost" type="button">Clear key (local)</button>
           </div>
-          <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
-            <button id="testListingRag" class="ghost" type="button">Test parse current Listing URL</button>
-            <button id="clearGeminiCfg" class="ghost" type="button">Clear Gemini config</button>
-          </div>
-          <pre id="geminiStatus" class="muted" style="white-space:pre-wrap; margin-top:10px;"></pre>
+
+          <p id="ragStatus" class="muted"></p>
+          <pre id="ragDebug" style="white-space:pre-wrap; word-break:break-word; margin-top:8px; padding:10px; border-radius:12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.08); max-height: 240px; overflow:auto;"></pre>
         </details>
 
-<p id="bStatus" class="muted"></p>
+      <p id="bStatus" class="muted"></p>
       </div>
 
       <div class="card">
         <div style="display:flex; justify-content: space-between; align-items: center; gap: 10px;">
           <strong>5) 生成组装后的 user message JSON（给 World Compiler 用）</strong>
-          <button id="copyOut" class="ghost" type="button">Copy Output</button>
+          <button id="copyOut" class="ghost">Copy Output</button>
         </div>
         <div style="display:flex; gap: 10px; margin: 10px 0; flex-wrap: wrap;">
-          <button class="primary" id="generate" type="button">Generate user message</button>
-          <button class="ghost" id="download" type="button">Download JSON</button>
+          <button class="primary" id="generate">Generate user message</button>
+          <button class="ghost" id="download">Download JSON</button>
         </div>
         <p id="genStatus" class="muted"></p>
         <textarea id="outputJson" placeholder="输出会出现在这里..."></textarea>
@@ -225,42 +201,14 @@ table.mini th { text-align: left; color: #444; font-weight: 600; }
 
 <script>
 (() => {
-
-  // =========================
-  // Diagnostics (UI visible)
-  // =========================
-  const __diagEl = document.getElementById("diagLog");
-  const __bootPill = document.getElementById("jsBootPill");
-  function __diag(msg){
-    try{
-      const line = `[${new Date().toISOString()}] ${msg}`;
-      if (__diagEl) __diagEl.textContent = (__diagEl.textContent ? (__diagEl.textContent + "\n") : "") + line;
-      if (console && console.log) console.log(line);
-    }catch(e){}
-  }
-  function __setBoot(status){
-    if(__bootPill){ __bootPill.textContent = `JS: ${status}`; }
-  }
-  __setBoot("ok");
-  __diag("Boot: script executed");
-  __diag(`Location: ${location.href}`);
-  document.addEventListener("click", (ev) => {
-    const t = ev.target;
-    const id = t && t.id ? `#${t.id}` : (t && t.tagName ? t.tagName.toLowerCase() : "unknown");
-    __diag(`Click: ${id}`);
-  }, true);
-  window.addEventListener("error", (e) => {
-    __diag(`ERROR: ${e.message || e}`);
-  });
-  window.addEventListener("unhandledrejection", (e) => {
-    __diag(`UNHANDLED REJECTION: ${e.reason && e.reason.message ? e.reason.message : String(e.reason)}`);
-  });
-
   // =========================
   // Storage
   // =========================
   const LS_UNITS = "milestoneAB_units_v2";
   const LS_DEST  = "milestoneAB_dest_v2";
+
+  // Prefer using the local /proxy for cross-origin requests (avoids CORS breaks)
+  window.__PREFER_PROXY_FOR_CROSS_ORIGIN = true;
 
   function loadJSON(key, fallback){
     try {
@@ -469,6 +417,108 @@ async function handleUnitListActionClick(ev) {
 
   const geoStatusEl = document.getElementById("geoStatus") || destStatusEl;
   const bStatusEl = document.getElementById("bStatus");
+  // ---- Gemini RAG UI (optional) ----
+  const LS_GEMINI_CFG = "milestoneB_gemini_cfg_v1";
+  const ragStatusEl = document.getElementById("ragStatus");
+  const ragDebugEl = document.getElementById("ragDebug");
+  const geminiApiKeyEl = document.getElementById("geminiApiKey");
+  const geminiModelEl = document.getElementById("geminiModel");
+  const geminiEnableEl = document.getElementById("geminiEnable");
+  const geminiUseUrlContextEl = document.getElementById("geminiUseUrlContext");
+  const geminiUseSearchEl = document.getElementById("geminiUseSearch");
+  const geminiUseDdgSearchEl = document.getElementById("geminiUseDdgSearch");
+  const geminiRequireGroundingEl = document.getElementById("geminiRequireGrounding");
+  const geminiAutoEnrichEl = document.getElementById("geminiAutoEnrich");
+  const geminiForceRunEl = document.getElementById("geminiForceRun");
+  const testParseListingBtn = document.getElementById("testParseListing");
+  const clearGeminiKeyBtn = document.getElementById("clearGeminiKey");
+
+  function _ragSetStatus(msg, kind){
+    if (!ragStatusEl) return;
+    ragStatusEl.textContent = msg || "";
+    ragStatusEl.className = "muted";
+    if (kind === "err") ragStatusEl.className = "muted err";
+    if (kind === "running") ragStatusEl.className = "muted running";
+    if (kind === "ok") ragStatusEl.className = "muted ok";
+    if (kind === "warn") ragStatusEl.className = "muted warn";
+  }
+  function _ragLog(msg, obj){
+    if (!ragDebugEl) return;
+    const line = obj ? (msg + " " + JSON.stringify(obj, null, 2)) : msg;
+    const t = (ragDebugEl.textContent || "");
+    ragDebugEl.textContent = (t ? (t + "\n\n") : "") + line;
+    ragDebugEl.scrollTop = ragDebugEl.scrollHeight;
+  }
+
+  function loadGeminiCfg(){
+    let cfg = {};
+    try{ cfg = JSON.parse(localStorage.getItem(LS_GEMINI_CFG) || "{}") || {}; }catch(_e){ cfg = {}; }
+    if (geminiApiKeyEl && typeof geminiApiKeyEl.value === "string") geminiApiKeyEl.value = cfg.apiKey || "";
+    if (geminiModelEl && typeof geminiModelEl.value === "string") geminiModelEl.value = cfg.model || "gemini-3-flash-preview";
+    if (geminiEnableEl) geminiEnableEl.checked = !!cfg.enabled;
+    if (geminiUseUrlContextEl) geminiUseUrlContextEl.checked = (cfg.useUrlContext !== false);
+    if (geminiUseSearchEl) geminiUseSearchEl.checked = (cfg.useSearch !== false);
+    if (geminiUseDdgSearchEl) geminiUseDdgSearchEl.checked = !!cfg.allowDdgSearch;
+    if (geminiRequireGroundingEl) geminiRequireGroundingEl.checked = !!cfg.requireGrounding;
+    if (geminiAutoEnrichEl) geminiAutoEnrichEl.checked = (cfg.autoEnrich !== false);
+    if (geminiForceRunEl) geminiForceRunEl.checked = !!cfg.forceRun;
+  }
+  function getGeminiCfg(){
+    return {
+      enabled: !!(geminiEnableEl && geminiEnableEl.checked),
+      apiKey: (geminiApiKeyEl && typeof geminiApiKeyEl.value === "string") ? normalizeApiKey(geminiApiKeyEl.value) : "",
+      model: (geminiModelEl && typeof geminiModelEl.value === "string") ? geminiModelEl.value.trim() : "gemini-3-flash-preview",
+      useUrlContext: !!(geminiUseUrlContextEl && geminiUseUrlContextEl.checked),
+      useSearch: !!(geminiUseSearchEl && geminiUseSearchEl.checked),
+      allowDdgSearch: !!(geminiUseDdgSearchEl && geminiUseDdgSearchEl.checked),
+      requireGrounding: !!(geminiRequireGroundingEl && geminiRequireGroundingEl.checked),
+      autoEnrich: !!(geminiAutoEnrichEl && geminiAutoEnrichEl.checked),
+      forceRun: !!(geminiForceRunEl && geminiForceRunEl.checked)
+    };
+  }
+  function saveGeminiCfg(){
+    const cfg = getGeminiCfg();
+    const safe = { ...cfg };
+    // keep apiKey in local only; still store it for convenience in this demo
+    try{ localStorage.setItem(LS_GEMINI_CFG, JSON.stringify(safe)); }catch(_e){}
+  }
+
+  // Initialize and wire changes
+  try{ loadGeminiCfg(); }catch(_e){}
+  for (const el of [geminiApiKeyEl, geminiModelEl, geminiEnableEl, geminiUseUrlContextEl, geminiUseSearchEl, geminiUseDdgSearchEl, geminiRequireGroundingEl, geminiAutoEnrichEl, geminiForceRunEl]) {
+    if (!el) continue;
+    el.addEventListener("input", saveGeminiCfg);
+    el.addEventListener("change", saveGeminiCfg);
+  }
+  if (clearGeminiKeyBtn){
+    clearGeminiKeyBtn.addEventListener("click", () => {
+      if (geminiApiKeyEl) geminiApiKeyEl.value = "";
+      saveGeminiCfg();
+      _ragSetStatus("Key cleared (local).", "ok");
+      if (ragDebugEl) ragDebugEl.textContent = "";
+    });
+  }
+
+  if (testParseListingBtn){
+    testParseListingBtn.addEventListener("click", async () => {
+      try{
+        if (ragDebugEl) ragDebugEl.textContent = "";
+        const cfg = getGeminiCfg();
+        if (!cfg.enabled) { _ragSetStatus("RAG 未启用：请先勾选“启用 RAG”。", "warn"); return; }
+        if (!cfg.apiKey) { _ragSetStatus("Gemini API Key 为空。", "err"); return; }
+        const url = (listingUrlEl && typeof listingUrlEl.value === "string") ? listingUrlEl.value.trim() : "";
+        if (!_hasHttpUrl(url)) { _ragSetStatus("请先在上方 Listing URL 输入框里填一个有效链接（http/https）。", "warn"); return; }
+        _ragSetStatus("Gemini RAG: planning + extracting...", "running");
+        const rag = await geminiRagListing(url, null, cfg);
+        _ragSetStatus("Gemini RAG: done.", "ok");
+        _ragLog("RAG result:", rag);
+      }catch(e){
+        _ragSetStatus("Test parse failed: " + (e?.message || String(e)), "err");
+        _ragLog("Error:", { message: e?.message || String(e) });
+      }
+    });
+  }
+
   const genStatusEl = document.getElementById("genStatus");
   const outputEl = document.getElementById("outputJson");
 
@@ -508,6 +558,92 @@ async function handleUnitListActionClick(ev) {
   }
 
 
+// ----------------------------
+// Overpass API (OSM) helper — multi-endpoint, browser-friendly (CORS varies by mirror)
+// ----------------------------
+const OVERPASS_ENDPOINTS = [
+  // Order matters: try the mirrors that tend to be most available first.
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+  "https://lz4.overpass-api.de/api/interpreter",
+  "https://z.overpass-api.de/api/interpreter"
+];
+
+async function overpass(queryStr, opts = {}){
+  const q = String(queryStr || "").trim();
+  if (!q) throw new Error("overpass: empty query");
+  const timeoutMs = Number(opts.timeoutMs ?? 20000);
+
+  const mirrors = Array.isArray(opts.endpoints) && opts.endpoints.length ? opts.endpoints : OVERPASS_ENDPOINTS;
+  const startIdx = Math.floor(Math.random() * Math.max(1, mirrors.length));
+  let lastErr = null;
+
+  // Local proxy POST is the most reliable path (avoids CORS + URL length + some mirror quirks).
+  async function fetchJsonVia(url, fetchOpts, ms){
+    const resp = await fetchResponseWithTimeout(url, fetchOpts || {}, ms);
+    const ct = (resp.headers && resp.headers.get) ? (resp.headers.get("content-type") || "") : "";
+    const txt = await resp.text();
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}${txt ? (": " + txt.slice(0, 180)) : ""}`);
+    }
+    try { return JSON.parse(txt); }
+    catch(e){
+      const hint = ct ? ` (ct:${ct})` : "";
+      throw new Error(`Non-JSON response${hint}: ${txt ? txt.slice(0, 180) : "(empty)"}`);
+    }
+  }
+
+  const mkTurbo = () => overpassTurboLink(q);
+
+  for (let i = 0; i < mirrors.length; i++) {
+    const ep = String(mirrors[(startIdx + i) % mirrors.length] || "").replace(/\/+$/g, "");
+    if (!ep) continue;
+
+    // 1) Try local /proxy with POST first (if available).
+    try{
+      const proxyUrl = `${window.location.origin}/proxy?url=${encodeURIComponent(ep)}`;
+      const body = new URLSearchParams({ data: q }).toString();
+      const j = await fetchJsonVia(proxyUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+          "Accept": "application/json"
+        },
+        body
+      }, timeoutMs);
+
+      if (j && typeof j === "object" && Array.isArray(j.elements)) {
+        return { endpoint: ep, data: j, turbo: mkTurbo(), via: "local_proxy_post" };
+      }
+      throw new Error("overpass: invalid response (missing elements[])");
+    }catch(e){
+      lastErr = e;
+    }
+
+    // 2) Fallback: GET with automatic CORS proxy rotation.
+    try{
+      const url = `${ep}?data=${encodeURIComponent(q)}`;
+      const j = await fetchJsonWithTimeoutAny(url, timeoutMs, 1, true);
+      if (j && typeof j === "object" && Array.isArray(j.elements)) {
+        return { endpoint: ep, data: j, turbo: mkTurbo(), via: "cors_proxy_get" };
+      }
+      throw new Error("overpass: invalid response (missing elements[])");
+    }catch(e){
+      lastErr = e;
+    }
+  }
+
+  throw lastErr || new Error("overpass failed");
+}
+
+// Convenience wrapper used by older helper paths.
+async function fetchOverpassJSON(queryStr, opts = {}){
+  const r = await overpass(queryStr, opts);
+  return r.data;
+}
+
+
 // URL + scope normalization (contract safety)
 function isValidHttpUrl(s) {
   if (!s || typeof s !== "string") return false;
@@ -518,6 +654,12 @@ function sanitizeHttpUrlOrEmpty(s) {
   if (!s || typeof s !== "string") return "";
   const t = s.trim();
   return isValidHttpUrl(t) ? t : "";
+}
+
+function _isBlankOrUnknown(v){
+  const t = (v === null || v === undefined) ? "" : String(v);
+  const s = t.trim().toLowerCase();
+  return (!s || s === "unknown" || s === "n/a" || s === "na" || s === "null" || s === "undefined" || s === "none");
 }
 function normalizeSourceMeta(sm) {
   const out = { ...(sm || {}) };
@@ -1262,6 +1404,18 @@ const EMBEDDED_CONTRACTS = {
 
 
   async function fetchJSONWithFallback(pathList, label){
+
+    // V7 Gate: require at least one strong geocode candidate
+    const strongCandidates = candidates.filter(c => _isStrongGeocodeQuery(c.q));
+    if(!strongCandidates.length){
+      u.status = "geocode_error";
+      u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+      u.metrics.geocodeFailReason = "No strong geocode query (need street address or maps link with coordinates).";
+      u.warnings.push("Geocode blocked: no strong address/coordinates found from listing URL. Try a Contact/Location page URL or paste a Google Maps link.");
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+      return;
+    }
     let lastErr = null;
     for (const p of pathList){
       try{
@@ -1452,6 +1606,27 @@ function patchEvidenceIndexForMilestoneB(idx) {
       { key: "noise.transport_db", type: "number", unit: "dB" }
     ],
     sourceStrategies: ["dot_arcgis_tiles", "legend_sampling"]
+  });
+
+  // V8: Qualitative listing insights (RAG synthesis + tags)
+  upsertEvidenceDef(idx, {
+    id: "e_listing_insights",
+    label: "Listing qualitative insights (RAG)",
+    dimension: "qualitative/insights",
+    priority: 3,
+    scope: baseScope("open_web_rag"),
+    units: baseUnits,
+    timeWindow: baseTimeWindow,
+    slots: [
+      { key: "insights.bio", type: "text", unit: null },
+      { key: "insights.tags", type: "list", unit: null },
+      { key: "insights.tags_detailed", type: "json", unit: null },
+      { key: "insights.perks", type: "list", unit: null },
+      { key: "insights.risks", type: "list", unit: null },
+      { key: "insights.overlooked_checks", type: "list", unit: null },
+      { key: "insights.source_urls", type: "list", unit: null }
+    ],
+    sourceStrategies: ["url_context", "google_search", "jina_fallback"]
   });
 
   return idx;
@@ -1646,6 +1821,118 @@ function buildGeocodeQuery({ name, address, url }){
   return hasCity ? base : `${base}, Chicago, IL`;
 }
 
+
+// =========================
+// Geocode helpers (for link-only units)
+// =========================
+function _titleCaseWords(s){
+  return String(s||"")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(w => w.length ? (w[0].toUpperCase() + w.slice(1)) : w)
+    .join(" ");
+}
+
+function _inferPropertyNameFromUrl(rawUrl){
+  if(!rawUrl) return "";
+  try{
+    const u = new URL(rawUrl);
+    const segs = (u.pathname || "").split("/").filter(Boolean);
+    const last = (segs[segs.length-1] || "").trim();
+    if(!last) return "";
+    let s = decodeURIComponent(last)
+      .replace(/[_]+/g, " ")
+      .replace(/[-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Prefer a tail like "... the shoreham"
+    const m = s.match(/\bthe\s+([a-z0-9 ]{3,60})$/i);
+    if(m){
+      return _titleCaseWords("the " + m[1].trim());
+    }
+
+    // Remove unit/floorplan noise
+    s = s
+      .replace(/\b(floor\s*plans?|floorplan|plan|availability|pricing|amenities|pets?)\b/ig, " ")
+      .replace(/\b(studio|one|two|three|four|five)\s*bed(rooms?)?\b/ig, " ")
+      .replace(/\b(bed(rooms?)?|bath(rooms?)?)\b/ig, " ")
+      .replace(/\b\d{1,4}\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if(s.length < 4) return "";
+    return _titleCaseWords(s);
+  }catch(_e){
+    return "";
+  }
+}
+
+const __jinaTitleCache = new Map();
+async function _fetchTitleHintViaJina(url){
+  if(!url) return "";
+  if(__jinaTitleCache.has(url)) return __jinaTitleCache.get(url) || "";
+  let out = "";
+  try{
+    const txt = await fetchTextViaJina(url);
+    const head = String(txt||"");
+    const head2 = head.slice(0, 2500);
+    let title = "";
+
+    // Common in r.jina.ai output
+    const m1 = head2.match(/^\s*Title:\s*(.+)$/mi);
+    if(m1) title = m1[1].trim();
+
+    // Fallback: first non-empty line
+    if(!title){
+      const firstLine = head2.split("\n").map(l=>l.trim()).filter(Boolean)[0] || "";
+      title = (firstLine.length <= 140) ? firstLine : "";
+    }
+
+    // Normalize title -> property-ish segment
+    if(title){
+      const parts = title.split("|").map(s=>s.trim()).filter(Boolean);
+      let cand = "";
+      if(parts.length >= 2){
+        cand = parts.find(p => /(apartments?|residences?|tides|shoreham|arkadia|avra|coast|reed|grand|cooper)/i.test(p)) || parts[parts.length-1];
+      } else {
+        cand = title;
+      }
+      // If still has " - ", prefer right side
+      const dashParts = cand.split(" - ").map(s=>s.trim()).filter(Boolean);
+      if(dashParts.length >= 2){
+        const rhs = dashParts[dashParts.length-1];
+        if(rhs && rhs.length >= 4) cand = rhs;
+      }
+
+      cand = cand
+        .replace(/\b(floor\s*plans?|availability|pricing|amenities)\b/ig, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if(cand.length >= 3 && cand.length <= 80){
+        out = _titleCaseWords(cand);
+      }
+    }
+  }catch(_e){
+    out = "";
+  }
+  __jinaTitleCache.set(url, out);
+  return out || "";
+}
+
+function _formatRagBadge(m){
+  const s = (m && m.listingRagStatus) ? String(m.listingRagStatus) : "";
+  const method = (m && m.listingRagMethod) ? String(m.listingRagMethod) : "";
+  const reason = (m && m.listingRagReason) ? String(m.listingRagReason) : "";
+  const bits = [];
+  if(s) bits.push(s);
+  if(method) bits.push(method);
+  if(reason) bits.push(reason);
+  return bits.length ? bits.join(" · ") : "—";
+}
+
 function parseLatLonFromText(text){
   if(!text) return null;
   const s = String(text);
@@ -1702,6 +1989,71 @@ async function fetchJsonWithTimeout(url, ms=12000, retries=2){
   throw new Error("fetchJsonWithTimeout exhausted retries");
 }
 
+function _corsProxyUrlsForJson(url){
+  const u = String(url || "");
+  let enc = "";
+  try { enc = encodeURIComponent(u); } catch(_e) { enc = ""; }
+
+  // Stable mode: rely on same-origin local proxy (/proxy) only.
+  // This avoids flaky public CORS proxies and makes failures explicit if the proxy isn't running.
+  const local = (() => {
+    try{
+      return (window.location && window.location.origin) ? `${window.location.origin}/proxy?url=${enc}` : "";
+    }catch(_e){
+      return "";
+    }
+  })();
+
+  return local ? [local] : [];
+}
+async function fetchJsonWithTimeoutAny(url, ms=12000, retries=1, proxyFirst=false){
+  let firstErr = null;
+
+  const isCrossOrigin = (() => {
+    try{
+      const u = new URL(url);
+      return (window.location && window.location.origin) ? (u.origin !== window.location.origin) : true;
+    }catch(_e){
+      return true;
+    }
+  })();
+
+  const preferProxy = !!proxyFirst || (isCrossOrigin && window.__PREFER_PROXY_FOR_CROSS_ORIGIN === true);
+
+  const tryDirect = async () => {
+    return await fetchJsonWithTimeout(url, ms, retries);
+  };
+
+  const tryViaProxies = async () => {
+    const proxies = _corsProxyUrlsForJson(url);
+    for (const p of proxies){
+      try{
+        return await fetchJsonWithTimeout(p, ms, retries);
+      }catch(e){
+        if (!firstErr) firstErr = e;
+      }
+    }
+    throw firstErr || new Error("All CORS proxies failed");
+  };
+
+  if (preferProxy){
+    try{
+      return await tryViaProxies();
+    }catch(e){
+      if (!firstErr) firstErr = e;
+      return await tryDirect();
+    }
+  }else{
+    try{
+      return await tryDirect();
+    }catch(e){
+      if (!firstErr) firstErr = e;
+      return await tryViaProxies();
+    }
+  }
+}
+
+
 
 
 async function fetchTextWithTimeout(url, opts = {}, ms = 35000) {
@@ -1741,7 +2093,39 @@ async function geocodeAddress(q){
   const query = (q || "").trim();
   if(!query) throw new Error("empty query");
 
-  // 1) Photon (Komoot) — usually permissive CORS, no key
+  const wantZip = (query.match(/\b(\d{5})(?:-\d{4})?\b/)||[])[1] || null;
+  const wantChicago = /\bchicago\b/i.test(query) || /\bIL\b/i.test(query);
+
+  // 1) US Census geocoder (best for US street addresses; no key; usually accurate)
+  // NOTE: Direct calls are often blocked by CORS in browser. Use a CORS-friendly wrapper first.
+  try{
+    const target = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(query)}&benchmark=2020&format=json`;
+    const data = await fetchJsonWithTimeoutAny(target, 15000, 1, true);
+    const match = data?.result?.addressMatches?.[0];
+    const lat = Number(match?.coordinates?.y);
+    const lon = Number(match?.coordinates?.x);
+    const matched = String(match?.matchedAddress || "");
+    if(Number.isFinite(lat) && Number.isFinite(lon)){
+      // Basic sanity checks to avoid "wrong neighborhood" results.
+      if (wantZip && matched && !matched.includes(wantZip)) {
+        // Zip mismatch — continue to next provider.
+      } else {
+        // Rough Chicago bbox guard if user mentioned Chicago/IL.
+        if (wantChicago){
+          const inChicagoBbox = (lat > 41.60 && lat < 42.06 && lon > -88.20 && lon < -87.40);
+          if (!inChicagoBbox){
+            // continue to next provider
+          } else {
+            return { lat, lon, provider: "census", matchedAddress: matched || null };
+          }
+        } else {
+          return { lat, lon, provider: "census", matchedAddress: matched || null };
+        }
+      }
+    }
+  }catch(_){ /* try next */ }
+
+  // 2) Photon (Komoot) — permissive CORS, no key
   try{
     const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lang=en`;
     const data = await fetchJsonWithTimeout(url);
@@ -1753,7 +2137,7 @@ async function geocodeAddress(q){
     }
   }catch(_){ /* try next */ }
 
-  // 2) maps.co (Nominatim proxy) — typically CORS enabled
+  // 3) maps.co (Nominatim proxy) — typically CORS enabled
   try{
     const url = `https://geocode.maps.co/search?q=${encodeURIComponent(query)}`;
     const data = await fetchJsonWithTimeout(url);
@@ -1763,177 +2147,45 @@ async function geocodeAddress(q){
     if(Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon, provider: "maps.co" };
   }catch(_){ /* try next */ }
 
-  // 3) US Census geocoder (best for US street addresses)
-  try{
-    const url = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(query)}&benchmark=2020&format=json`;
-    const data = await fetchJsonWithTimeout(url);
-    const match = data?.result?.addressMatches?.[0];
-    const lat = Number(match?.coordinates?.y);
-    const lon = Number(match?.coordinates?.x);
-    if(Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon, provider: "census" };
-  }catch(_){ /* try next */ }
-
-  throw new Error("No geocode result (try a more specific address or paste a Google Maps link with coordinates).");
+  throw new Error("No geocode result");
 }
 
-  // Wrapper used by Milestone B autofill (some older code paths expect this helper name).
-  async function geocodeThisUnit(u){
-    if (!u || typeof u !== "object") throw new Error("Invalid unit");
-    const hasLat = typeof u.lat === "number" && Number.isFinite(u.lat);
-    const hasLon = (typeof u.lon === "number" && Number.isFinite(u.lon)) || (typeof u.lng === "number" && Number.isFinite(u.lng));
-    if (hasLat && hasLon) {
-      const lon = (typeof u.lon === "number" && Number.isFinite(u.lon)) ? u.lon : u.lng;
-      u.lon = lon;
-      return { lat: u.lat, lon };
-    }
-
-    const addr = (typeof u.address === "string" && u.address.trim())
-      ? u.address.trim()
-      : (typeof u.normalizedAddress === "string" && u.normalizedAddress.trim())
-        ? u.normalizedAddress.trim()
-        : "";
-
-    if (!addr) throw new Error("Missing address for geocoding");
-
-    const g = await geocodeAddress(addr);
-    if (!g || typeof g.lat !== "number" || typeof g.lon !== "number") throw new Error("Geocode failed");
-    u.lat = g.lat;
-    u.lon = g.lon;
-    u.geocodedAt = new Date().toISOString().slice(0, 10);
-    return { lat: u.lat, lon: u.lon };
-  }
 
 
+// ----------------------------
+// Chicago Crimes (Socrata) — endpoint + type filter helpers
+// Dataset: Crimes - 2001 to Present (Chicago Data Portal) Resource ID ijzp-q8t2
+// ----------------------------
+const CHICAGO_CRIME_ENDPOINT = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
 
-  // =========================
-  // Overpass (OSM)
-  // Use multiple endpoints in case one is slow.
-  // =========================
-  const OVERPASS_ENDPOINTS = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.nchc.org.tw/api/interpreter"
-  ];
-
-  // =========================
-  // Chicago Crime (Socrata)
-  // =========================
-  const CHICAGO_CRIME_ENDPOINT = "https://data.cityofchicago.org/resource/ijzp-q8t2.json";
-
-  function buildChicagoCrimeSocrataUrl(whereClause) {
-    try {
-      const url = new URL(CHICAGO_CRIME_ENDPOINT);
-      url.searchParams.set("$select", "count(1) as count");
-      url.searchParams.set("$where", whereClause);
-      url.searchParams.set("$limit", "1");
-      return url.toString();
-    } catch (_) {
-      return "";
-    }
-  }
-
-const CRIME_PRIMARY_TYPES = {
-  // Narrow set: intended to be "violent-only" (exclude petty theft / property-only).
-  // Note: values are Chicago crime dataset "primary_type" strings.
-  violent_only: [
+function crimeWhereClause(mode){
+  const m = String(mode || "").toLowerCase().trim();
+  // NOTE: primary_type values in this dataset are typically UPPERCASE.
+  const violentOnly = [
     "HOMICIDE",
     "CRIM SEXUAL ASSAULT",
     "ROBBERY",
     "AGGRAVATED ASSAULT",
     "AGGRAVATED BATTERY"
-  ],
-  // Broader set: violent + serious property/weapon crimes.
-  violent_serious: [
-    "HOMICIDE",
-    "CRIM SEXUAL ASSAULT",
-    "ROBBERY",
-    "AGGRAVATED ASSAULT",
-    "AGGRAVATED BATTERY",
+  ];
+  const violentSerious = violentOnly.concat([
     "WEAPONS VIOLATION",
-    "KIDNAPPING",
-    "ARSON",
     "BURGLARY",
-    "MOTOR VEHICLE THEFT"
-  ]
-};
+    "MOTOR VEHICLE THEFT",
+    "ARSON",
+    "KIDNAPPING",
+    "CRIMINAL DAMAGE"
+  ]);
 
-function crimeWhereClause(mode) {
-  const list = CRIME_PRIMARY_TYPES?.[mode];
+  let list = null;
+  if (m === "violent_only") list = violentOnly;
+  else if (m === "violent_serious") list = violentSerious;
+
   if (!list || !list.length) return "";
-  const quoted = list.map(v => `'${String(v).replace(/'/g, "''")}'`).join(",");
+  const quoted = list.map((s) => "'" + String(s).replace(/'/g, "''") + "'").join(",");
   return ` AND primary_type IN (${quoted})`;
 }
 
-  async function overpass(query){
-  // Overpass can be slow / rate-limited from browser. Keep Milestone B responsive:
-  // - serialize calls + minimum gap to reduce 429
-  // - retry w/ exponential backoff on 429/5xx
-  // - try a couple endpoints
-  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-
-  // global gate
-  if (!window.__OVERPASS_GATE) window.__OVERPASS_GATE = { lastAt: 0, chain: Promise.resolve() };
-  const gate = window.__OVERPASS_GATE;
-
-  const run = async () => {
-    const endpoints = OVERPASS_ENDPOINTS.slice(0, 2);
-    let lastErr = null;
-
-    for (const endpoint of endpoints){
-      for (let attempt = 0; attempt < 3; attempt++){
-        // min gap between any two Overpass requests
-        const now = Date.now();
-        const minGap = 900;
-        const waitGap = Math.max(0, minGap - (now - gate.lastAt));
-        if (waitGap) await sleep(waitGap);
-
-        // backoff on retries
-        if (attempt > 0) {
-          const backoff = Math.min(8000, 600 * (2 ** (attempt - 1))) + Math.floor(Math.random()*250);
-          await sleep(backoff);
-        }
-
-        gate.lastAt = Date.now();
-
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 15000);
-        try {
-          const res = await fetch(endpoint, {
-            method: "POST",
-            signal: ctrl.signal,
-            headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-            body: "data=" + encodeURIComponent(query)
-          });
-          clearTimeout(t);
-
-          if (res.ok) {
-            const data = await res.json();
-            return { endpoint, data };
-          }
-
-          // Retry on rate-limit / transient errors
-          if (res.status === 429 || res.status === 504 || res.status === 503 || res.status === 502) {
-            lastErr = new Error(`Overpass HTTP ${res.status}`);
-            continue;
-          }
-
-          // Hard fail for other 4xx
-          const txt = await res.text().catch(() => '');
-          throw new Error(`Overpass HTTP ${res.status}: ${txt}`);
-        } catch (e){
-          clearTimeout(t);
-          lastErr = e;
-          // try again (or next endpoint)
-        }
-      }
-    }
-    throw lastErr || new Error("Overpass failed");
-  };
-
-  // serialize executions via promise chain
-  gate.chain = gate.chain.then(run, run);
-  return gate.chain;
-}
 
 async function fetchCrimeCount(lat, lon, radiusM = 500, windowDays = 365, mode = "violent_only") {
   // Chicago Crimes (Socrata) count query
@@ -2124,10 +2376,234 @@ async function fetchWalkabilityEPA(lat, lon) {
 // No imputation: if sampling fails, the caller records null and a warning.
 // ----------------------------
 const NOISE_ROAD_MAPSERVER = "https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Road/MapServer";
+const NOISE_ROAD_TILESERVER = NOISE_ROAD_MAPSERVER;
 
 // Cached service metadata + legend so we only hit these endpoints once per session.
 let _noiseServiceInfoCache = null;
 let _noiseLegendCache = null;
+
+async function _fetchNoiseLegend(){
+  if (_noiseLegendCache && _noiseLegendCache._ok) return _noiseLegendCache;
+  const base = String(NOISE_ROAD_MAPSERVER || "").replace(/\/+$/,"");
+  const legendUrl = base ? (base + "/legend?f=pjson") : null;
+
+  const parseDbMid = (label) => {
+    const s = String(label || "");
+    const nums = (s.match(/(\d+(?:\.\d+)?)/g) || []).map(Number).filter(n => Number.isFinite(n));
+    if (nums.length >= 2) return (nums[0] + nums[1]) / 2;
+    if (nums.length === 1) return nums[0];
+    return null;
+  };
+
+  const rgbaFromLegendPng = async (contentType, imageData) => {
+    if (!contentType || !imageData) return null;
+    const src = `data:${contentType};base64,${imageData}`;
+    // Use Image + canvas to sample a representative pixel.
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try{
+          const c = document.createElement("canvas");
+          c.width = img.width || 1;
+          c.height = img.height || 1;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          const x = Math.max(0, Math.min(c.width - 1, Math.floor(c.width / 2)));
+          const y = Math.max(0, Math.min(c.height - 1, Math.floor(c.height / 2)));
+          const d = ctx.getImageData(x, y, 1, 1).data;
+          resolve([d[0], d[1], d[2], d[3]]);
+        }catch(_e){
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  };
+
+  try{
+    if(!legendUrl) throw new Error("legendUrl missing");
+    const j = await fetchJsonWithTimeoutAny(legendUrl, 12000, 0, true);
+
+    const entries = [];
+    const layers = Array.isArray(j?.layers) ? j.layers : [];
+    for (const layer of layers){
+      const legends = Array.isArray(layer?.legend) ? layer.legend : [];
+      for (const item of legends){
+        const label = String(item?.label || "").trim();
+        const rgba = await rgbaFromLegendPng(item?.contentType, item?.imageData);
+        const dbMid = parseDbMid(label);
+        if (rgba && dbMid != null) entries.push({ label, rgba, dbMid });
+      }
+    }
+
+    _noiseLegendCache = { _ok: true, legendUrl, entries, raw: j || null };
+    return _noiseLegendCache;
+  }catch(e){
+    _noiseLegendCache = { _ok: false, legendUrl, error: (e && e.message) ? e.message : String(e), entries: [] };
+    return _noiseLegendCache;
+  }
+}
+
+async function _fetchTileImage(tileUrl){
+  if (!_hasHttpUrl(tileUrl)) throw new Error("tileUrl missing");
+  if (!window.__NOISE_TILE_CACHE) window.__NOISE_TILE_CACHE = new Map();
+  const cache = window.__NOISE_TILE_CACHE;
+  if (cache.has(tileUrl)) return cache.get(tileUrl);
+
+  const p = (async () => {
+    let res = null;
+    try{
+      res = await fetch(tileUrl, { mode: "cors" });
+    }catch(_e){
+      res = null;
+    }
+
+    // If direct tile fetch fails (common due to missing CORS headers), retry via CORS proxy.
+    if (!res || !res.ok){
+      const enc = encodeURIComponent(tileUrl);
+      const proxyUrls = [
+        // Same-origin local proxy (required for stable open-data in the browser).
+        (() => { try{ return (window.location && window.location.origin) ? `${window.location.origin}/proxy?url=${enc}` : ""; }catch(_e){ return ""; } })()
+      ].filter(Boolean);
+
+      let lastErr = res && !res.ok ? new Error(`tile fetch failed: HTTP ${res.status}`) : null;
+      for (const purl of proxyUrls){
+        try{
+          const r2 = await fetch(purl, { mode: "cors" });
+          if (!r2.ok) { lastErr = new Error(`tile fetch via proxy failed: HTTP ${r2.status}`); continue; }
+          res = r2;
+          break;
+        }catch(e){
+          lastErr = e;
+        }
+      }
+      if (!res || !res.ok) throw new Error((lastErr && lastErr.message) ? lastErr.message : "tile fetch failed");
+    }
+
+    const blob = await res.blob();
+// createImageBitmap is widely supported; fallback to Image if needed
+    if (typeof createImageBitmap === "function") {
+      return await createImageBitmap(blob);
+    }
+    const url = URL.createObjectURL(blob);
+    try{
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const out = await new Promise((resolve, reject) => {
+        img.onload = () => resolve(img);
+        img.onerror = (e) => reject(e || new Error("img load failed"));
+        img.src = url;
+      });
+      return out;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  })();
+
+  cache.set(tileUrl, p);
+  return p;
+}
+
+function _samplePixel(imageLike, x, y){
+  const w = imageLike?.width || 0;
+  const h = imageLike?.height || 0;
+  if (!w || !h) return null;
+
+  const cx = Math.max(0, Math.min(w - 1, Math.floor(x)));
+  const cy = Math.max(0, Math.min(h - 1, Math.floor(y)));
+
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  try{
+    ctx.drawImage(imageLike, 0, 0);
+    const d = ctx.getImageData(cx, cy, 1, 1).data;
+    return [d[0], d[1], d[2], d[3]];
+  }catch(_e){
+    return null;
+  }
+
+function _matchLegendInNeighborhood(imageLike, x, y, entries, radius = 4){
+  try{
+    const cx = Math.round(x), cy = Math.round(y);
+    const w = imageLike.naturalWidth || imageLike.width || 0;
+    const h = imageLike.naturalHeight || imageLike.height || 0;
+    if (!w || !h) return null;
+
+    const r = Math.max(0, Math.min(10, Math.floor(radius || 0)));
+    const left = Math.max(0, cx - r);
+    const top = Math.max(0, cy - r);
+    const right = Math.min(w - 1, cx + r);
+    const bottom = Math.min(h - 1, cy + r);
+    const rw = Math.max(1, right - left + 1);
+    const rh = Math.max(1, bottom - top + 1);
+
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(imageLike, 0, 0);
+    const img = ctx.getImageData(left, top, rw, rh);
+    const data = img.data;
+
+    let best = null;
+    for (let j = 0; j < rh; j++){
+      for (let i = 0; i < rw; i++){
+        const k = (j * rw + i) * 4;
+        const rgba = [data[k], data[k+1], data[k+2], data[k+3]];
+        if (rgba[3] === 0) continue;
+
+        const m = _matchColorToLegend(rgba, entries);
+        if (!m || m.dbMid == null) continue;
+
+        // Prefer the closest legend color match
+        if (!best || (m.dist < best.dist)){
+          best = { ...m, sampleRgba: rgba, samplePx: left + i, samplePy: top + j };
+        }
+      }
+    }
+
+    if (!best) return null;
+
+    // Distance gate: if we're far from every legend color, it's probably basemap/non-noise pixels.
+    const maxDist = 90;
+    if (best.dist > maxDist) return null;
+
+    return best;
+  }catch(_e){
+    return null;
+  }
+}
+
+}
+
+function _rgbaDist(a, b){
+  if (!a || !b) return Infinity;
+  const dr = (a[0]||0) - (b[0]||0);
+  const dg = (a[1]||0) - (b[1]||0);
+  const db = (a[2]||0) - (b[2]||0);
+  return Math.sqrt(dr*dr + dg*dg + db*db);
+}
+
+function _matchColorToLegend(rgba, entries){
+  const list = Array.isArray(entries) ? entries : [];
+  if (!rgba || !list.length) return null;
+  let best = null;
+  let bestD = Infinity;
+  for (const e of list){
+    const d = _rgbaDist(rgba, e?.rgba);
+    if (d < bestD){
+      bestD = d;
+      best = e;
+    }
+  }
+  if (!best) return null;
+  return Object.assign({ dist: bestD }, best);
+}
+
+
 
 function _webMercatorFromLonLat(lon, lat){
   // EPSG:3857 / 102100
@@ -2141,307 +2617,293 @@ function _webMercatorFromLonLat(lon, lat){
 async function _getNoiseServiceInfo(){
   if (_noiseServiceInfoCache) return _noiseServiceInfoCache;
   const url = `${NOISE_ROAD_MAPSERVER}?f=pjson`;
-  const j = await fetchJsonWithTimeout(url, 15000);
-  const tileInfo = j?.tileInfo;
-  if (!tileInfo || !tileInfo.lods || !tileInfo.origin || !tileInfo.cols || !tileInfo.rows){
-    throw new Error("Noise service metadata missing tileInfo; cannot sample tiles.");
-  }
-  _noiseServiceInfoCache = { url, raw: j, tileInfo };
+  const j = await fetchJsonWithTimeoutAny(url, 15000, 1, true);
+  const tileInfo0 = j?.tileInfo;
+  const hasTileInfo = !!(tileInfo0 && tileInfo0.lods && tileInfo0.origin && tileInfo0.cols && tileInfo0.rows);
+  const layers = Array.isArray(j?.layers) ? j.layers : [];
+  _noiseServiceInfoCache = { url, raw: j, tileInfo: hasTileInfo ? tileInfo0 : null, hasTileInfo, layers };
   return _noiseServiceInfoCache;
 }
 
-async function _rgbaFromLegendItem(item){
-  if (!item) return null;
+// -------- Identify/query fallback (works when service is NOT a cached tile layer) --------
+function _noisePointExtent(lon, lat, padDeg=0.01){
+  return { xmin: lon - padDeg, ymin: lat - padDeg, xmax: lon + padDeg, ymax: lat + padDeg };
+}
 
-  // Some ArcGIS legend responses provide colors directly.
-  const direct = item.color || item?.symbol?.color;
-  if (Array.isArray(direct) && direct.length >= 3){
-    const r = Number(direct[0]), g = Number(direct[1]), b = Number(direct[2]);
-    const a = (direct.length >= 4 ? Number(direct[3]) : 255);
-    if ([r,g,b,a].every(v => Number.isFinite(v))) return [r,g,b,a];
-  }
+function _buildNoiseIdentifyUrl(lon, lat, padDeg=0.01){
+  const ex = _noisePointExtent(lon, lat, padDeg);
+  const mapExtent = `${ex.xmin},${ex.ymin},${ex.xmax},${ex.ymax}`;
+  const geom = `${lon},${lat}`;
+  const params = new URLSearchParams({
+    f: "json",
+    geometry: geom,
+    geometryType: "esriGeometryPoint",
+    sr: "4326",
+    layers: "all",
+    tolerance: "2",
+    mapExtent,
+    imageDisplay: "400,400,96",
+    returnGeometry: "false"
+  });
+  return `${NOISE_ROAD_MAPSERVER}/identify?${params.toString()}`;
+}
 
-  const decodeImageToRgba = async (src) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    await new Promise((res, rej) => {
-      img.onload = () => res();
-      img.onerror = () => rej(new Error("Legend image failed to decode"));
-      img.src = src;
-    });
-
-    const c = document.createElement("canvas");
-    c.width = img.width || 20;
-    c.height = img.height || 20;
-    const ctx = c.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-
-    // Use average of non-transparent pixels (center can be transparent on some swatches).
-    const data = ctx.getImageData(0, 0, c.width, c.height).data;
-    let r=0,g=0,b=0,a=0,count=0;
-    for (let i=0;i<data.length;i+=4){
-      const aa = data[i+3];
-      if (aa <= 0) continue;
-      r += data[i]; g += data[i+1]; b += data[i+2]; a += aa;
-      count++;
-    }
-    if (!count) return null;
-    return [Math.round(r/count), Math.round(g/count), Math.round(b/count), Math.round(a/count)];
+function _pickNoiseValueFromAttributes(attrs){
+  if (!attrs || typeof attrs !== "object") return { value: null, label: null, field: null };
+  const plausible = (v) => Number.isFinite(v) && v >= 30 && v <= 120;
+  const looksLikeNoiseField = (k) => {
+    const lower = String(k||"").toLowerCase();
+    return lower.includes("db") || lower.includes("dba") || lower.includes("noise") || lower.includes("lden") || lower.includes("dnl") || lower.includes("l_dn") || lower.includes("ldn");
   };
 
-  // ArcGIS REST often returns base64 swatches as imageData, sometimes without contentType.
-  if (item.imageData){
-    const mime = item.contentType || item.imageType || "image/png";
-    const src = `data:${mime};base64,${item.imageData}`;
-    return await decodeImageToRgba(src);
-  }
+  const scored = [];
+  for (const [k,v] of Object.entries(attrs)){
+    const key = String(k||"");
+    const lower = key.toLowerCase();
 
-  // Some responses provide a URL instead of imageData (relative or absolute).
-  if (item.url){
-    const u = String(item.url);
-    const src = /^https?:/i.test(u) ? u : `${NOISE_ROAD_MAPSERVER}${u.startsWith("/") ? "" : "/"}${u}`;
-    return await decodeImageToRgba(src);
-  }
-
-  return null;
-}
-
-function _midDbFromLabel(label){
-  if (!label) return null;
-  const s = String(label).trim();
-
-  // Range like "55.0 - 59.9"
-  const range = s.match(/(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)/i);
-  if (range){
-    const a = Number(range[1]), b = Number(range[2]);
-    if (Number.isFinite(a) && Number.isFinite(b)) return (a + b) / 2;
-  }
-
-  // Greater-than / less-than
-  const gt = s.match(/^\>\s*(\d+(?:\.\d+)?)/);
-  if (gt){
-    const v = Number(gt[1]);
-    if (Number.isFinite(v)) return v + 5; // midpoint guess for open-ended top bin
-  }
-  const lt = s.match(/^\<\s*(\d+(?:\.\d+)?)/);
-  if (lt){
-    const v = Number(lt[1]);
-    if (Number.isFinite(v)) return Math.max(0, v - 5);
-  }
-
-  // Single number fallback
-  const one = s.match(/(\d+(?:\.\d+)?)/);
-  if (one){
-    const v = Number(one[1]);
-    if (Number.isFinite(v)) return v;
-  }
-  return null;
-}
-
-function _rgbDist(a, b){
-  const dr = a[0]-b[0], dg = a[1]-b[1], db = a[2]-b[2];
-  return dr*dr + dg*dg + db*db;
-}
-
-function _closestLegendEntry(sampleRGBA, entries){
-  if (!Array.isArray(entries) || !entries.length) return null;
-  let best = null, bestD = Infinity;
-  const rgb = [sampleRGBA[0], sampleRGBA[1], sampleRGBA[2]];
-  for (const e of entries){
-    if (!e || !e.rgba) continue;
-    const d = _rgbDist(rgb, [e.rgba[0], e.rgba[1], e.rgba[2]]);
-    if (d < bestD){
-      bestD = d; best = e;
+    let valNum = null;
+    if (typeof v === "number") valNum = v;
+    else {
+      const s = String(v ?? "").trim();
+      const n = Number(s.replace(/[^\d.\-]/g,""));
+      if (Number.isFinite(n)) valNum = n;
     }
+
+    const isNoiseField = looksLikeNoiseField(key);
+
+    // Drop obvious non-noise numeric IDs unless the field name strongly indicates noise.
+    if (valNum != null && !plausible(valNum) && !isNoiseField){
+      valNum = null;
+    }
+
+    let score = 0;
+    if (lower.includes("dba")) score += 8;
+    if (lower.includes("db")) score += 6;
+    if (lower.includes("noise")) score += 6;
+    if (lower.includes("lden") || lower.includes("dnl") || lower.includes("l_dn") || lower.includes("ldn")) score += 5;
+    if (lower.includes("level") || lower.includes("value")) score += 2;
+
+    if (valNum != null && plausible(valNum)) score += 6;
+    if (valNum == null) score -= 3;
+
+    scored.push({ field: k, raw: v, valNum, score });
   }
-  return best;
-}
 
-async function _getNoiseLegend(){
-  if (_noiseLegendCache) return _noiseLegendCache;
+  scored.sort((a,b)=>b.score-a.score);
+  const best = scored.find(x => x.valNum != null);
+  if (best) return { value: best.valNum, label: null, field: best.field };
 
-  // Prefer QueryLegends (more consistent JSON), fall back to /legend.
-  const urls = [
-    `${NOISE_ROAD_MAPSERVER}/queryLegends?f=pjson&layers=show:0`,
-    `${NOISE_ROAD_MAPSERVER}/legend?f=pjson`
-  ];
-
-  let lastErr = null;
-  for (const url of urls){
-    try{
-      const j = await fetchJsonWithTimeout(url, 15000);
-
-      const entries = [];
-      // queryLegends: { layers: [{ layerId, legend: [...] }] }
-      const layers = Array.isArray(j?.layers) ? j.layers : [];
-      for (const layer of layers){
-        const leg = Array.isArray(layer?.legend) ? layer.legend : [];
-        for (const item of leg){
-          const rgba = await _rgbaFromLegendItem(item).catch(() => null);
-          if (!rgba) continue;
-          const midDb = _midDbFromLabel(item?.label);
-          if (midDb == null) continue;
-          entries.push({ label: String(item?.label || ""), midDb, rgba });
+  // fallback: range string like "55-60"
+  for (const [k,v] of Object.entries(attrs)){
+    const s = String(v ?? "");
+    const m = s.match(/(\d{2,3})\s*[-–]\s*(\d{2,3})/);
+    if (m){
+      const a = Number(m[1]), b = Number(m[2]);
+      if (Number.isFinite(a) && Number.isFinite(b)){
+        const mid = Math.round(((a+b)/2)*10)/10;
+        if (plausible(mid) || looksLikeNoiseField(k)){
+          return { value: mid, label: `${a}-${b}`, field: k };
         }
       }
-
-      if (entries.length){
-        _noiseLegendCache = { legendUrl: url, entries };
-        return _noiseLegendCache;
-      }
-
-      lastErr = new Error("Noise legend JSON returned no usable entries");
-    }catch(e){
-      lastErr = e;
     }
   }
 
-  throw lastErr || new Error("Noise legend contained no usable entries");
+  return { value: null, label: null, field: null };
 }
 
-async function _fetchTileBlobWithRetry(tileUrl){
-  let lastErr = null;
-  for (let attempt = 1; attempt <= 5; attempt++){
+async function _fetchNoiseViaIdentify(lat, lon){
+  // Try WGS84 first
+  {
+    const url = _buildNoiseIdentifyUrl(lon, lat, 0.01);
+    const j = await fetchJsonWithTimeoutAny(url, 15000);
+    const results = Array.isArray(j?.results) ? j.results : [];
+    for (const r of results){
+      const picked = _pickNoiseValueFromAttributes(r?.attributes);
+      if (picked.value != null) return { value: picked.value, label: picked.label, url, field: picked.field };
+    }
+    const picked2 = _pickNoiseValueFromAttributes(j?.attributes || j);
+    if (picked2.value != null) return { value: picked2.value, label: picked2.label, url, field: picked2.field };
+  }
+
+  // Fallback: try WebMercator (some ArcGIS services behave better in 102100)
+  try{
+    const wm = _webMercatorFromLonLat(lon, lat);
+    const padM = 800; // ~0.5 mile-ish search window
+    const mapExtent = `${wm.x - padM},${wm.y - padM},${wm.x + padM},${wm.y + padM}`;
+    const params = new URLSearchParams({
+      f: "json",
+      geometry: `${wm.x},${wm.y}`,
+      geometryType: "esriGeometryPoint",
+      sr: "102100",
+      layers: "all",
+      tolerance: "6",
+      mapExtent,
+      imageDisplay: "400,400,96",
+      returnGeometry: "false"
+    });
+    const url2 = `${NOISE_ROAD_MAPSERVER}/identify?${params.toString()}`;
+    const j2 = await fetchJsonWithTimeoutAny(url2, 15000);
+    const results2 = Array.isArray(j2?.results) ? j2.results : [];
+    for (const r of results2){
+      const picked = _pickNoiseValueFromAttributes(r?.attributes);
+      if (picked.value != null) return { value: picked.value, label: picked.label, url: url2, field: picked.field };
+    }
+    const picked3 = _pickNoiseValueFromAttributes(j2?.attributes || j2);
+    if (picked3.value != null) return { value: picked3.value, label: picked3.label, url: url2, field: picked3.field };
+  }catch(_e){}
+
+  return { value: null, label: null, url: "", field: null };
+}
+
+
+
+async function _fetchNoiseViaLayerQuery(lat, lon, svc){
+  const layers = (svc && Array.isArray(svc.layers) && svc.layers.length) ? svc.layers.slice(0, 12) : [{ id: 0 }];
+  const plausible = (v) => Number.isFinite(v) && v >= 30 && v <= 120;
+
+  async function runQuery(layerId, geometry, geometryType, inSR){
+    const params = new URLSearchParams({
+      f: "json",
+      geometry,
+      geometryType,
+      inSR: String(inSR),
+      spatialRel: "esriSpatialRelIntersects",
+      outFields: "*",
+      returnGeometry: "false",
+      resultRecordCount: "1"
+    });
+    const url = `${NOISE_ROAD_MAPSERVER}/${layerId}/query?${params.toString()}`;
+    const j = await fetchJsonWithTimeoutAny(url, 15000);
+    const feat = Array.isArray(j?.features) ? j.features[0] : null;
+    const attrs = feat?.attributes || null;
+    const picked = _pickNoiseValueFromAttributes(attrs);
+    if (picked.value != null && plausible(picked.value)){
+      return { value: picked.value, label: picked.label, url, field: picked.field, layerId };
+    }
+    return null;
+  }
+
+  const padDeg = 0.01;
+  const env4326 = _noisePointExtent(lon, lat, padDeg);
+  const envGeom4326 = `${env4326.xmin},${env4326.ymin},${env4326.xmax},${env4326.ymax}`;
+
+  // WebMercator fallback extents
+  const wm = _webMercatorFromLonLat(lon, lat);
+  const padM = 800;
+  const envGeom102100 = `${wm.x - padM},${wm.y - padM},${wm.x + padM},${wm.y + padM}`;
+
+  for (const L of layers){
+    const layerId = L.id;
+
+    // WGS84 point
     try{
-      const res = await fetchResponseWithTimeout(tileUrl, { headers: { "Accept": "image/png,image/*;q=0.8" } }, 20000);
-      if (!res.ok){
-        const t = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}: ${t.slice(0, 120) || res.statusText}`);
-      }
-      return await res.blob();
-    } catch(e){
-      lastErr = e;
-      const msg = String(e?.message || e);
-      const is429 = /HTTP\s*429\b/.test(msg) || /Too Many Requests/i.test(msg);
-      const isNet = /Failed to fetch|NetworkError|aborted|timeout/i.test(msg);
-      if (!(is429 || isNet) || attempt === 5) break;
-      const backoff = Math.min(4500, 600 * Math.pow(2, attempt - 1));
-      await sleep(backoff + Math.random() * 250);
-    }
+      const r1 = await runQuery(layerId, `${lon},${lat}`, "esriGeometryPoint", 4326);
+      if (r1) return r1;
+    }catch(_e){}
+
+    // WGS84 envelope
+    try{
+      const r2 = await runQuery(layerId, envGeom4326, "esriGeometryEnvelope", 4326);
+      if (r2) return r2;
+    }catch(_e){}
+
+    // WebMercator point
+    try{
+      const r3 = await runQuery(layerId, `${wm.x},${wm.y}`, "esriGeometryPoint", 102100);
+      if (r3) return r3;
+    }catch(_e){}
+
+    // WebMercator envelope
+    try{
+      const r4 = await runQuery(layerId, envGeom102100, "esriGeometryEnvelope", 102100);
+      if (r4) return r4;
+    }catch(_e){}
   }
-  throw lastErr || new Error("Noise tile fetch failed");
+
+  return null;
 }
+
+
 
 async function fetchNoiseTransportDb(lat, lon){
-  // Strategy: sample the cached map tile at a chosen LOD and map its pixel color to a legend class,
-  // then convert legend label (band/range) -> mid dB. This yields a deterministic numeric value.
   const svc = await _getNoiseServiceInfo();
+  const plausible = (v) => Number.isFinite(v) && v >= 30 && v <= 120;
+
+  // 1) Attribute query across layers (fast + stable)
+  try{
+    const q = await _fetchNoiseViaLayerQuery(lat, lon, svc);
+    if (q && plausible(q.value)){
+      return { value: q.value, label: q.label, url: q.url || "", legendUrl: "", imputed: false };
+    }
+  }catch(_e){}
+
+  // 2) Identify (fast)
+  try{
+    const id = await _fetchNoiseViaIdentify(lat, lon);
+    if (id && plausible(id.value)){
+      return { value: id.value, label: id.label, url: id.url || "", legendUrl: "", imputed: false };
+    }
+  }catch(_e){}
+
+  // 3) Tile sampling (only if tileInfo exists)
+  if (!svc || !svc.tileInfo){
+    throw new Error("Noise query failed: identify/query returned no value.");
+  }
+
   const tileInfo = svc.tileInfo;
-  const srWkid = Number(tileInfo?.spatialReference?.wkid || tileInfo?.spatialReference?.latestWkid);
+  const lods = tileInfo.lods || [];
+  const chosen = lods.find(x => x.level === 10) || lods.find(x => x.level === 9) || lods.find(x => x.level === 11) || lods[Math.floor(lods.length/2)];
+  if (!chosen) throw new Error("Noise service has no LODs.");
+  const level = chosen.level;
 
-  // Pick a reasonable LOD (prefer level 12, else closest).
-  const wantedLevel = 12;
-  const lods = Array.isArray(tileInfo.lods) ? tileInfo.lods : [];
-  let lod = lods.find(x => Number(x.level) === wantedLevel);
-  if (!lod && lods.length){
-    lod = lods.reduce((best, cur) => {
-      if (!best) return cur;
-      return (Math.abs(Number(cur.level) - wantedLevel) < Math.abs(Number(best.level) - wantedLevel)) ? cur : best;
-    }, null);
-  }
-  if (!lod) throw new Error("Noise service has no LODs.");
+  const { x:mx, y:my } = _webMercatorFromLonLat(lon, lat);
+  const origin = tileInfo.origin || { x: -20037508.342787, y: 20037508.342787 };
+  const size = tileInfo.cols || 256;
+  const res = chosen.resolution;
+  if (!res) throw new Error("Noise service LOD missing resolution.");
 
-  // Project lon/lat into the tile spatial reference.
-  let pt = null;
-  if (srWkid === 102100 || srWkid === 3857){
-    pt = _webMercatorFromLonLat(lon, lat);
-  } else if (srWkid === 4326){
-    pt = { x: lon, y: lat };
-  } else {
-    throw new Error(`Noise tile SR wkid=${srWkid} unsupported (need 3857/102100 or 4326).`);
-  }
+  const tileX = Math.floor((mx - origin.x) / (size * res));
+  const tileY = Math.floor((origin.y - my) / (size * res));
 
-  const origin = tileInfo.origin; // top-left
-  const cols = Number(tileInfo.cols), rows = Number(tileInfo.rows);
-  const res = Number(lod.resolution);
-  if (!Number.isFinite(cols) || !Number.isFinite(rows) || !Number.isFinite(res)){
-    throw new Error("Noise tileInfo invalid (cols/rows/resolution).");
-  }
+  const tileUrl = `${NOISE_ROAD_TILESERVER}/tile/${level}/${tileY}/${tileX}`;
+  const legend = await _fetchNoiseLegend();
+  const img = await _fetchTileImage(tileUrl);
 
-  const col = Math.floor((pt.x - origin.x) / (cols * res));
-  const row = Math.floor((origin.y - pt.y) / (rows * res));
-  const px = Math.floor((pt.x - origin.x) / res) - (col * cols);
-  const py = Math.floor((origin.y - pt.y) / res) - (row * rows);
+  const px = Math.floor((mx - (origin.x + tileX * size * res)) / res);
+  const py = Math.floor(((origin.y - tileY * size * res) - my) / res);
 
-  const level = Number(lod.level);
-  const tileUrl = `${NOISE_ROAD_MAPSERVER}/tile/${level}/${row}/${col}`;
+  const best = _matchLegendInNeighborhood(img, px, py, legend.entries, 6);
+  if (!best) throw new Error("Noise tile sample failed: no legend-matching pixels near point (proxy/service may be blocked or basemap dominated).");
 
-  const blob = await _fetchTileBlobWithRetry(tileUrl);
-
-  let bmp = null;
-  if (typeof createImageBitmap === "function"){
-    bmp = await createImageBitmap(blob);
-  } else {
-    const objUrl = URL.createObjectURL(blob);
-    const img = new Image();
-    await new Promise((res, rej) => {
-      img.onload = () => res();
-      img.onerror = () => rej(new Error("Tile image decode failed"));
-      img.src = objUrl;
-    });
-    const c = document.createElement("canvas");
-    c.width = img.width; c.height = img.height;
-    const ctx = c.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    URL.revokeObjectURL(objUrl);
-    bmp = c;
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = (bmp.width || bmp.naturalWidth || cols);
-  canvas.height = (bmp.height || bmp.naturalHeight || rows);
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(bmp, 0, 0);
-
-  function getPixel(x, y){
-    const d = ctx.getImageData(x, y, 1, 1).data;
-    return [d[0], d[1], d[2], d[3]];
-  }
-
-  let sample = null;
-  const candidates = [];
-  for (let r = 0; r <= 4; r++){
-    for (let dx = -r; dx <= r; dx++){
-      for (let dy = -r; dy <= r; dy++){
-        candidates.push([px + dx, py + dy]);
-      }
-    }
-  }
-
-  for (const [x, y] of candidates){
-    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
-    const p = getPixel(x, y);
-    if (p[3] > 0){
-      sample = p; break;
-    }
-  }
-  if (!sample) throw new Error("Noise tile sample was transparent in neighborhood.");
-
-  const legend = await _getNoiseLegend();
-  const best = _closestLegendEntry(sample, legend.entries);
-  if (!best || best.midDb == null) throw new Error("Noise color could not be mapped to a legend entry.");
-
+  if (!plausible(best.dbMid)) throw new Error("Noise sample out of plausible range.");
   return {
-    value: best.midDb,
+    value: best.dbMid,
     label: best.label,
     url: tileUrl,
     legendUrl: legend.legendUrl,
-    imputed: false
+    imputed: false,
+    debug: { legendDist: best.dist, samplePx: best.samplePx, samplePy: best.samplePy, sampleRgba: best.sampleRgba }
   };
 }
 
+// Percentile with linear interpolation over sorted values.
+// q in [0,1]. Returns NaN if the array has no finite numbers.
+function percentile(arr, q) {
+  const a = (arr || [])
+    .map(Number)
+    .filter((n) => Number.isFinite(n))
+    .sort((x, y) => x - y);
 
+  if (!a.length) return NaN;
 
-function percentileSorted(arrSorted, p) {
-  // p: 0..100
-  const n = arrSorted?.length ?? 0;
-  if (!n) return 0;
-  const pp = Math.max(0, Math.min(100, Number(p)));
-  const idx = (pp / 100) * (n - 1);
-  const lo = Math.floor(idx), hi = Math.ceil(idx);
-  if (lo === hi) return Number(arrSorted[lo]);
-  const w = idx - lo;
-  return Number(arrSorted[lo]) * (1 - w) + Number(arrSorted[hi]) * w;
+  const qq = Math.min(1, Math.max(0, Number(q)));
+  const pos = (a.length - 1) * qq;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  const w = pos - lo;
+
+  if (lo === hi) return Number(a[lo]);
+  return Number(a[lo]) * (1 - w) + Number(a[hi]) * w;
 }
 
 function computeCrimeScaleStats(counts, opts = {}) {
@@ -2468,8 +2930,8 @@ function computeCrimeScaleStats(counts, opts = {}) {
   // Robust spread estimate. We then deliberately "raise the bar" to avoid over-sensitivity.
   const rawStep = Math.max(1, mad * 1.4826, iqr / 1.349, Math.sqrt(median + 1));
 
-  const minStep = Number.isFinite(opts.minStep) ? opts.minStep : 15;
-  const stepMultiplier = Number.isFinite(opts.stepMultiplier) ? opts.stepMultiplier : 3.0;
+  const minStep = Number.isFinite(opts.minStep) ? opts.minStep : 8;
+  const stepMultiplier = Number.isFinite(opts.stepMultiplier) ? opts.stepMultiplier : 2.2;
   const step = Math.max(minStep, rawStep) * stepMultiplier;
 
   // Centering: make median map to a LOWER risk (2=Low) rather than 3=Medium.
@@ -3167,8 +3629,8 @@ function renderPoiDetails(title, list){
     const actions = document.createElement("div");
     actions.className = "unit-actions";
     actions.innerHTML = `
-      <button class="ghost" data-action="geocode_unit" data-idx="${i}" type="button">Geocode this unit</button>
-      <button class="ghost" data-action="remove_unit" data-idx="${i}" type="button">Remove</button>
+      <button class="ghost" data-action="geocode_unit" data-idx="${i}">Geocode this unit</button>
+      <button class="ghost" data-action="remove_unit" data-idx="${i}">Remove</button>
     `;
 
     header.appendChild(title);
@@ -3184,6 +3646,13 @@ function renderPoiDetails(title, list){
         ? ` | Lat/Lon: ${fmt3(u.lat)}, ${fmt3(u.lon)}`
         : " | Lat/Lon: —");
     card.appendChild(meta);
+    // Listing RAG status (so you can see if Gemini RAG actually ran / why it failed)
+    const ragLine = document.createElement("div");
+    ragLine.className = "muted small";
+    ragLine.style.marginTop = "4px";
+    ragLine.textContent = `Listing RAG: ${_formatRagBadge(u.metrics || {})}`;
+    card.appendChild(ragLine);
+
 
     // Pet policy selector (enum dropdown)
     const petRow = document.createElement("div");
@@ -3245,7 +3714,16 @@ function renderPoiDetails(title, list){
     const covLine = document.createElement("div");
     covLine.className = "muted small";
     const cov = u.poiCoverage || {};
-    covLine.textContent = `Coverage — Grocery: ${cov.grocery || "—"} | Explore: ${cov.explore || "—"}`;
+    const _fmtCov = (v) => {
+      if (typeof v === "string") return (v && v.trim()) ? v : "—";
+      if (v && typeof v === "object") {
+        if (typeof v.summary === "string") return v.summary;
+        if (typeof v.text === "string") return v.text;
+        try { return JSON.stringify(v); } catch(_e) { return "—"; }
+      }
+      return "—";
+    };
+    covLine.textContent = `Coverage — Grocery: ${_fmtCov(cov.grocery)} | Explore: ${_fmtCov(cov.explore)}`;
     card.appendChild(covLine);
 
     // Details lists (Top 10)
@@ -3386,102 +3864,7 @@ function renderPoiDetails(title, list){
     renderUnits();
   });
 
-  
   // =========================
-  // 3.5) Gemini config UI (stored locally)
-  // =========================
-  (function initGeminiUI(){
-    const keyEl = document.getElementById("geminiKey");
-    const modelEl = document.getElementById("geminiModel");
-    const useUrlEl = document.getElementById("geminiUseUrlContext");
-    const useSearchEl = document.getElementById("geminiUseSearch");
-    const autoEl = document.getElementById("geminiAutoEnrich");
-    const maxUrlsEl = document.getElementById("geminiMaxUrls");
-    const maxSnipEl = document.getElementById("geminiMaxSnippets");
-    const statusEl = document.getElementById("geminiStatus");
-    const testBtn = document.getElementById("testListingRag");
-    const clearBtn = document.getElementById("clearGeminiCfg");
-
-    if (!keyEl || !modelEl || !useUrlEl || !useSearchEl || !autoEl || !maxUrlsEl || !maxSnipEl || !statusEl || !testBtn || !clearBtn) return;
-
-    function renderGeminiStatus(extra){
-      const cfg = loadGeminiCfg();
-      const ok = !!(cfg.apiKey && cfg.model);
-      statusEl.textContent =
-        `Gemini ${ok ? "已配置" : "未配置（可选）"}\n` +
-        `model: ${cfg.model || "(empty)"}\n` +
-        `URL context: ${cfg.useUrlContext ? "on" : "off"} | Search grounding: ${cfg.useSearch ? "on" : "off"} | auto-enrich: ${cfg.autoEnrich ? "on" : "off"}\n` +
-        `maxUrls: ${cfg.maxUrls} | maxSnippets: ${cfg.maxSnippets}\n` +
-        (extra ? `\n${extra}` : "");
-    }
-
-    const cfg0 = loadGeminiCfg();
-    keyEl.value = cfg0.apiKey || "";
-    modelEl.value = cfg0.model || DEFAULT_GEMINI_MODEL;
-    useUrlEl.checked = !!cfg0.useUrlContext;
-    useSearchEl.checked = !!cfg0.useSearch;
-    autoEl.checked = !!cfg0.autoEnrich;
-    maxUrlsEl.value = String(cfg0.maxUrls || 6);
-    maxSnipEl.value = String(cfg0.maxSnippets || 8);
-    renderGeminiStatus();
-
-    function onAnyInput(){
-      saveGeminiCfg({
-        apiKey: keyEl.value.trim(),
-        model: (modelEl.value || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
-        useUrlContext: !!useUrlEl.checked,
-        useSearch: !!useSearchEl.checked,
-        autoEnrich: !!autoEl.checked,
-        maxUrls: maxUrlsEl.value,
-        maxSnippets: maxSnipEl.value
-      });
-      renderGeminiStatus();
-    }
-
-    ["input","change"].forEach(evt=>{
-      keyEl.addEventListener(evt, onAnyInput);
-      modelEl.addEventListener(evt, onAnyInput);
-      useUrlEl.addEventListener(evt, onAnyInput);
-      useSearchEl.addEventListener(evt, onAnyInput);
-      autoEl.addEventListener(evt, onAnyInput);
-      maxUrlsEl.addEventListener(evt, onAnyInput);
-      maxSnipEl.addEventListener(evt, onAnyInput);
-    });
-
-    clearBtn.addEventListener("click", ()=>{
-      localStorage.removeItem(LS_GEMINI_CFG);
-      const c = loadGeminiCfg();
-      keyEl.value = c.apiKey || "";
-      modelEl.value = c.model || DEFAULT_GEMINI_MODEL;
-      useUrlEl.checked = !!c.useUrlContext;
-      useSearchEl.checked = !!c.useSearch;
-      autoEl.checked = !!c.autoEnrich;
-      maxUrlsEl.value = String(c.maxUrls || 6);
-      maxSnipEl.value = String(c.maxSnippets || 8);
-      renderGeminiStatus("已清空配置。");
-    });
-
-    testBtn.addEventListener("click", async ()=>{
-      try{
-        onAnyInput();
-        const url = (document.getElementById("listingUrl")?.value || "").trim()
-          || (units && units[0] ? (units[0].url || units[0].listingUrl || "") : "");
-        if (!url) throw new Error("请先在 3) 的 Listing URL 输入框里填一个 URL（或先 Add Unit）。");
-        renderGeminiStatus("Testing…");
-        const out = await runListingRag(url);
-        renderGeminiStatus("Test parse 输出：\n" + JSON.stringify({
-          extracted: out.extracted,
-          plan: out.plan && { missing_fields: out.plan.missing_fields, followup_urls: out.plan.followup_urls, followup_queries: out.plan.followup_queries, notes: out.plan.notes },
-          meta: out.meta
-        }, null, 2));
-      }catch(e){
-        renderGeminiStatus("Test failed: " + (e?.message || String(e)));
-      }
-    });
-  })();
-
-
-// =========================
   // Milestone B: Auto-fill metrics
   // =========================
   
@@ -3512,20 +3895,221 @@ function _toJinaUrl(url){
   return null;
 }
 
-async function fetchTextViaJina(url, { timeoutMs = 15000 } = {}){
+async function fetchTextViaJina(url, { timeoutMs = 20000, retries = 3, minGapMs = 700 } = {}){
   if (!_hasHttpUrl(url)) return null;
   const jinaUrl = _toJinaUrl(url);
   if (!jinaUrl) return null;
 
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  if (!window.__JINA_GATE) window.__JINA_GATE = { lastAt: 0, chain: Promise.resolve() };
+  if (!window.__JINA_CACHE) window.__JINA_CACHE = new Map();
+  const gate = window.__JINA_GATE;
+  const cache = window.__JINA_CACHE;
+
+  const cacheKey = jinaUrl;
+  if (cache.has(cacheKey)) return cache.get(cacheKey);
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  const run = async () => {
+    let lastErr = null;
+
+    for (let attempt = 0; attempt < retries; attempt++){
+      const now = Date.now();
+      const waitGap = Math.max(0, minGapMs - (now - gate.lastAt));
+      if (waitGap) await sleep(waitGap);
+
+      if (attempt > 0){
+        const backoff = Math.min(12000, 900 * (2 ** (attempt - 1))) + Math.floor(Math.random()*250);
+        await sleep(backoff);
+      }
+
+      gate.lastAt = Date.now();
+
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try{
+        const res = await fetch(jinaUrl, { signal: ctrl.signal });
+        clearTimeout(t);
+
+        if (res.ok) {
+          const txt = await res.text();
+          cache.set(cacheKey, txt);
+          return txt;
+        }
+
+        // Retry on rate limit / transient errors
+        if ([429, 502, 503, 504].includes(res.status)) {
+          lastErr = new Error(`jina fetch failed: HTTP ${res.status}`);
+          continue;
+        }
+
+        const body = await res.text().catch(() => "");
+        throw new Error(`jina fetch failed: HTTP ${res.status} ${body ? ("| " + body.slice(0, 180)) : ""}`);
+      } catch (e){
+        clearTimeout(t);
+        lastErr = e;
+        // Retry on abort / network errors
+        continue;
+      }
+    }
+    throw lastErr || new Error("jina fetch failed");
+  };
+
+  // serialize Jina calls via promise chain to reduce 429
+  gate.chain = gate.chain.then(run, run);
+  return gate.chain;
+}
+
+function _decodeDdgRedirect(href){
   try{
-    const res = await fetch(jinaUrl, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`jina fetch failed: HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(t);
+    const u = new URL(href);
+    if (u.hostname.endsWith("duckduckgo.com") && u.pathname === "/l/" && u.searchParams.get("uddg")) {
+      return decodeURIComponent(u.searchParams.get("uddg"));
+    }
+  }catch(_e){}
+  return href;
+}
+
+function _cleanUrl(u){
+  try{
+    const url = new URL(u);
+    // strip common tracking params
+    ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","gadid","gbraid","wbraid","fbclid"].forEach(k => url.searchParams.delete(k));
+    return url.toString();
+  }catch(_e){
+    return String(u || "").trim();
   }
+}
+
+let DDG_DISABLED = false;
+
+async function _ddgSearchUrls(query, { maxUrls = 6, timeoutMs = 15000 } = {}){
+  const q = String(query || "").trim();
+  if (!q) return [];
+  if (DDG_DISABLED) return [];
+  const ddgUrl = `https://duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
+  let text = null;
+  try{
+    text = await fetchTextViaJina(ddgUrl, { timeoutMs });
+  }catch(_e){
+    const msg = String((_e && _e.message) ? _e.message : _e);
+    if (/451/.test(msg) || msg.includes("HTTP 451") || msg.includes("status of 451")) DDG_DISABLED = true;
+    // If DDG via Jina is rate-limited or blocked, disable to avoid spam.
+    if (/429/.test(msg) || msg.includes("HTTP 429") || msg.includes("status of 429")) DDG_DISABLED = true;
+    text = null;
+  }
+  if (!text) return [];
+
+  // Jina returns readable text; URLs often appear as raw links.
+  const urlRe = /(https?:\/\/[^\s\)\]\}>"']+)/g;
+  const found = new Set();
+  let m;
+  while ((m = urlRe.exec(text)) !== null){
+    let href = String(m[1] || "").replace(/[),.;]+$/g, "");
+    href = _decodeDdgRedirect(href);
+    href = _cleanUrl(href);
+
+    if (!href.startsWith("http")) continue;
+    if (href.includes("duckduckgo.com")) continue;
+    if (href.includes("r.jina.ai")) continue;
+    if (href.includes("bing.com/cache")) continue;
+    if (href.match(/\.(png|jpg|jpeg|webp|gif)(\?|$)/i)) continue;
+    found.add(href);
+    if (found.size >= maxUrls) break;
+  }
+  return Array.from(found);
+}
+
+function _inferBuildingHint(u, seedUrl){
+  const nameHint = String((u && (u.name || u.buildingName || u.title || u.label)) || "").trim();
+  if (nameHint) return nameHint;
+  try{
+    const host = new URL(seedUrl).hostname.replace(/^www\./,"");
+    const core = host.split(".").slice(0, -1).join(".") || host;
+    return core.replace(/[-_]/g, " ").trim();
+  }catch(_e){}
+  return "";
+}
+
+function _prioritizeSourceUrls(urls){
+  const scored = [];
+  const prefer = [
+    "apartments.com", "rentcafe.com", "zillow.com", "hotpads.com", "apartmentlist.com",
+    "google.com/maps", "yelp.com", "facebook.com", "reddit.com",
+    "domu.com", "apartmentfinder.com", "rent.com"
+  ];
+  for (const u of urls){
+    const lower = String(u).toLowerCase();
+    let s = 0;
+    for (const d of prefer) if (lower.includes(d)) s += 6;
+    if (lower.includes("pet")) s += 2;
+    if (lower.includes("amenit")) s += 2;
+    if (lower.includes("review")) s += 2;
+    scored.push({ u, s });
+  }
+  scored.sort((a,b)=>b.s-a.s);
+  return scored.map(x=>x.u);
+}
+
+async function _ddgMultiSourceDocsForListing(seedUrl, u, { maxDocs = 3 } = {}){
+  const addrHint = String((u && u.address) || "").trim();
+  const building = _inferBuildingHint(u, seedUrl);
+  const queries = [];
+  if (building) {
+    queries.push(`${building} pet policy`);
+    queries.push(`${building} fees`);
+    queries.push(`${building} rent`);
+    queries.push(`${building} reviews`);
+    queries.push(`site:apartments.com ${building}`);
+    queries.push(`site:rentcafe.com ${building}`);
+  }
+  if (addrHint) {
+    queries.push(`"${addrHint}" pet policy`);
+    queries.push(`"${addrHint}" rent`);
+    queries.push(`"${addrHint}" reviews`);
+    queries.push(`site:apartments.com "${addrHint}"`);
+  }
+  // include host/domain as a hint too
+  try{
+    const host = new URL(seedUrl).hostname.replace(/^www\./,"");
+    if (host) queries.push(`${host} pet policy`);
+  }catch(_e){}
+
+  const urls = new Set();
+  for (const q of queries.slice(0, 8)){
+    const us = await _ddgSearchUrls(q, { maxUrls: 6 });
+    for (const u0 of us) urls.add(u0);
+    if (urls.size >= 18) break;
+  }
+
+  const ordered = _prioritizeSourceUrls(Array.from(urls));
+  const picked = [];
+  for (const u0 of ordered){
+    if (picked.length >= maxDocs) break;
+    // avoid too many same-host
+    try{
+      const host = new URL(u0).hostname.replace(/^www\./,"");
+      const hostCount = picked.filter(x => {
+        try{ return new URL(x.url).hostname.replace(/^www\./,"") === host; }catch(_e){ return false; }
+      }).length;
+      if (hostCount >= 2) continue;
+    }catch(_e){}
+    picked.push({ url: u0 });
+  }
+
+  const docs = [];
+  for (const item of picked){
+    const url = item.url;
+    try{
+      const title = await _fetchTitleHintViaJina(url);
+      const text = await fetchTextViaJina(url);
+      if (!text || String(text).trim().length < 120) continue;
+      const chunk = _extractRelevantChunks(text, ["pet", "fees", "rent", "amenities", "review", "noise", "parking", "utilities", "lease", "condo", "hotel"], 22);
+      const finalText = (chunk && chunk.trim().length > 80) ? chunk : text.slice(0, 1800);
+      docs.push({ url, title: title || "", text: finalText });
+    }catch(_e){}
+  }
+  return docs;
 }
 
 function _extractUsdCandidates(text){
@@ -3606,51 +4190,89 @@ function _parsePetMoney(text, kind){
 }
 
 
-// =========================
-// Gemini RAG (Planner -> Retriever/Extractor) for listing URLs (Milestone B only)
-// =========================
-const LS_GEMINI_CFG = "bt_gemini_cfg_v1";
-const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
-
-function loadGeminiCfg(){
-  const raw = localStorage.getItem(LS_GEMINI_CFG);
-  let cfg = {};
-  try { cfg = raw ? JSON.parse(raw) : {}; } catch { cfg = {}; }
-  cfg = (cfg && typeof cfg === "object") ? cfg : {};
-  return {
-    apiKey: (cfg.apiKey || "").trim(),
-    model: (cfg.model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
-    useUrlContext: (cfg.useUrlContext !== false),
-    useSearch: (cfg.useSearch !== false), // default ON
-    autoEnrich: (cfg.autoEnrich !== false),
-    maxUrls: Number.isFinite(+cfg.maxUrls) ? Math.max(1, Math.min(10, +cfg.maxUrls)) : 6,
-    maxSnippets: Number.isFinite(+cfg.maxSnippets) ? Math.max(1, Math.min(12, +cfg.maxSnippets)) : 8,
-  };
-}
-function saveGeminiCfg(next){
-  const cfg = loadGeminiCfg();
-  const merged = { ...cfg, ...(next||{}) };
-  localStorage.setItem(LS_GEMINI_CFG, JSON.stringify(merged));
-  return merged;
-}
-function stripJsonFences(s){
-  const t = String(s||"").trim();
-  const m = t.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  return m ? m[1].trim() : t;
-}
-function safeParseJson(s){
-  const t = stripJsonFences(s);
-  try { return JSON.parse(t); } catch { return null; }
+function _parseStreetAddress(text){
+  if (!text) return null;
+  const s = String(text);
+  // Street, City, ST ZIP (broad but conservative)
+  const re = /\b\d{1,6}\s+[A-Za-z0-9][A-Za-z0-9\.\-#\s]{2,80},\s*[A-Za-z\s]{2,40},\s*[A-Z]{2}\s*\d{5}(?:-\d{4})?\b/g;
+  const m = s.match(re);
+  if (m && m.length) return m[0].trim().replace(/\s+/g, " ");
+  return null;
 }
 
-async function callGeminiGenerate({ promptText, tools, apiKey, model, temperature=0.1, maxOutputTokens=768 }){
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+
+// =============================
+// Gemini URL-context RAG (optional)
+// =============================
+function _safeJsonFromText(t){
+  if (!t) return null;
+  const s = String(t).trim();
+  // Prefer direct parse
+  try{ return JSON.parse(s); }catch(_e){}
+  // Try to extract first JSON object/array
+  const m = s.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+  if (m && m[1]) {
+    try{ return JSON.parse(m[1]); }catch(_e2){}
+  }
+  return null;
+}
+
+function normalizeApiKey(raw){
+  let k = String(raw || "").trim();
+  if (!k) return "";
+  // allow pasting: GEMINI_API_KEY=xxxx or API_KEY=xxxx
+  if (k.includes("=") && /(^\s*(GEMINI|API)[_-]?KEY\s*$)/i.test((k.split("=")[0] || "").trim())) {
+    k = k.split("=").slice(1).join("=").trim();
+  }
+  // allow pasting header line
+  k = k.replace(/^x-goog-api-key:\s*/i, "").trim();
+  // strip surrounding quotes
+  if ((k.startsWith('"') && k.endsWith('"')) || (k.startsWith("'") && k.endsWith("'"))) {
+    k = k.slice(1, -1).trim();
+  }
+  return k;
+}
+
+
+function normalizeGeminiModelName(raw){
+  let m = String(raw || "").trim();
+  if (!m) return "gemini-3-flash-preview";
+  m = m.replace(/^models\//i, "");
+  // If user pasted something like "gemini-3-flash-preview:generateContent", keep only the model id.
+  if (m.includes(":")) m = m.split(":")[0];
+  // Strip whitespace and any accidental URL fragments.
+  m = m.split(/\s+/)[0];
+  m = m.replace(/[^a-zA-Z0-9._\-]/g, "");
+  return m || "gemini-3-flash-preview";
+}
+
+function safeParseJsonFromText(t){
+  if (!t) return null;
+  let s = String(t).trim();
+  // remove fenced code blocks if present
+  s = s.replace(/^```[a-zA-Z0-9_-]*\n?/, "").replace(/```\s*$/, "").trim();
+  return _safeJsonFromText(s);
+}
+
+async function geminiGenerateContent(cfg, {promptText, tools, temperature=0.1, maxOutputTokens=768}){
+  const apiKey = normalizeApiKey(cfg && cfg.apiKey ? cfg.apiKey : "");
+  if (!apiKey) throw new Error("Gemini API key missing");
+  const modelRaw = (cfg && cfg.model) ? String(cfg.model).trim() : "gemini-3-flash-preview";
+  const model = normalizeGeminiModelName(modelRaw);
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const text = String(promptText || "").trim();
+  if (!text) throw new Error("Gemini prompt empty");
+
   const body = {
-    contents: [{ role: "user", parts: [{ text: String(promptText) }] }],
-    tools: tools || [],
-    generationConfig: { temperature, maxOutputTokens }
+    contents: [{ parts: [{ text }] }],
+    generationConfig: { temperature, maxOutputTokens: Math.max(64, Math.min(2048, Number(maxOutputTokens) || 768)) }
   };
-  const res = await fetch(url, {
+  const toolArr = Array.isArray(tools) ? tools.filter(Boolean) : [];
+  if (toolArr.length) body.tools = toolArr;
+
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -3658,230 +4280,1575 @@ async function callGeminiGenerate({ promptText, tools, apiKey, model, temperatur
     },
     body: JSON.stringify(body)
   });
-  const json = await res.json().catch(()=>null);
-  if (!res.ok){
-    const msg = (json && (json.error?.message || json.message)) ? (json.error?.message || json.message) : `HTTP ${res.status}`;
-    throw new Error(`Gemini generateContent failed: ${msg}`);
+
+  const raw = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = raw?.error?.message || raw?.message || res.statusText || `HTTP ${res.status}`;
+    throw new Error(`Gemini error: ${msg}`);
   }
-  const parts = json?.candidates?.[0]?.content?.parts || [];
-  const textOut = parts.map(p=>p?.text||"").join("").trim();
-  const meta = {
-    url_context_metadata: json?.url_context_metadata || json?.urlContextMetadata || null,
-    grounding_metadata: json?.grounding_metadata || json?.groundingMetadata || null,
-    usage_metadata: json?.usage_metadata || json?.usageMetadata || null,
-    prompt_feedback: json?.prompt_feedback || json?.promptFeedback || null
-  };
-  return { textOut, raw: json, meta };
+
+  const parts = raw?.candidates?.[0]?.content?.parts || [];
+  const outText = parts.map(p => p?.text).filter(Boolean).join("\n").trim();
+  return { text: outText, raw };
 }
 
-function buildLikelySameOriginUrls(seedUrl){
+async function geminiSearchUrlsViaGoogleTool(query, cfg){
+  const q = String(query || "").trim();
+  if(!q) return { urls: [], note: "empty query" };
+
+  const prompt = `
+Use the google_search tool to find relevant public web pages for the following query.
+
+Query: ${q}
+
+Goals:
+- Prefer: official building/listing pages, reputable aggregators (apartments.com, zillow, rent.com, realtor.com, etc.), and official policy/fees pages.
+- Focus: rent/pricing, required fees, pet policy (pet rent / one-time fee), and basic amenities.
+- Return ONLY JSON in the following shape:
+
+{
+  "urls": [
+    { "url": "https://...", "title": "optional", "why": "optional", "priority": 1 }
+  ]
+}
+
+Constraints:
+- 6 to 10 urls max.
+- Deduplicate. No social media unless it's an official property page.
+`;
+
+  try{
+    const { text, raw } = await geminiGenerateContent(cfg, {
+      promptText: prompt,
+      tools: [{ google_search: {} }],
+      maxOutputTokens: 900,
+      temperature: 0.2
+    });
+
+    const grounding = raw?.candidates?.[0]?.groundingMetadata || raw?.groundingMetadata || null;
+    if (cfg && cfg.requireGrounding && !grounding){
+      throw new Error("Gemini Search tool required but groundingMetadata is missing (tool likely unavailable for this model/key).");
+    }
+
+    const parsed = safeParseJsonFromText(text);
+    let urls = [];
+    if (parsed && Array.isArray(parsed.urls)){
+      urls = parsed.urls.map(x => (typeof x === "string" ? x : x?.url)).filter(_hasHttpUrl);
+    } else {
+      urls = (String(text || "").match(/https?:\/\/[^\s"')\]]+/g) || []).filter(_hasHttpUrl);
+    }
+
+    urls = _uniqList(urls).slice(0, 12);
+    return { urls, note: urls.length ? "ok" : "empty", raw };
+  }catch(e){
+    return { urls: [], note: (e && e.message) ? e.message : String(e) };
+  }
+}
+
+
+
+function _uniqList(arr){
+  const out = [];
+  const seen = new Set();
+  for (const v of (arr || [])){
+    const s = String(v || "").trim();
+    if (!s) continue;
+    const k = s.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(s);
+  }
+  return out;
+}
+function _heuristicListingFollowups(seedUrl){
+  const urls = [];
+  const queries = [];
   try{
     const u = new URL(seedUrl);
     const origin = u.origin;
-    return [
-      origin + "/floorplans",
-      origin + "/featuredfloorplans/featured-floor-plans",
-      origin + "/amenities",
-      origin + "/pets",
-      origin + "/contact",
-      origin + "/location"
-    ];
-  } catch {
+    const host = u.hostname;
+    const path = u.pathname || "";
+    const add = (p) => { urls.push(origin + p); };
+
+    // Put address/pet policy pages early because they unblock geocoding + open-data
+    add("/contact");
+    add("/location");
+    add("/pets");
+    add("/pet-policy");
+    add("/petpolicy");
+    add("/amenities");
+    add("/floorplans");
+    add("/featuredfloorplans/featured-floor-plans");
+    add("/availability");
+    add("/pricing");
+    add("/faq");
+    add("/neighborhood");
+
+
+    if (/\/floorplans\/.+/i.test(path)) {
+      add("/floorplans");
+      add("/featuredfloorplans/featured-floor-plans");
+    }
+
+    if (host) {
+      queries.push(`site:${host} pet policy`);
+      queries.push(`site:${host} pet rent`);
+      queries.push(`site:${host} deposit pet`);
+      queries.push(`site:${host} "starting at"`);
+      queries.push(`site:${host} availability rent`);
+      queries.push(`site:${host} address`);
+      queries.push(`site:${host} \"pet rent\"`);
+      queries.push(`site:${host} \"pet fee\"`);
+      const slug = host.split(".")[0].replace(/[-_]/g, " ").trim();
+      if (slug) {
+        queries.push(`"${slug}" apartments.com rent Chicago`);
+        queries.push(`site:apartments.com "${slug}" Chicago rent`);
+        queries.push(`site:rentcafe.com "${slug}" rent`);
+        queries.push(`site:zillow.com "${slug}" Chicago rent`);
+        queries.push(`"${slug}" pet policy`);
+        queries.push(`"${slug}" address Chicago`);
+        queries.push(`"${slug}" "pet rent"`);
+      }
+    }
+  }catch(_e){}
+  return { urls: _uniqList(urls).slice(0, 10), queries: _uniqList(queries).slice(0, 10) };
+}
+
+// Stable same-domain URL discovery (no external search keys)
+const _sameDomainUrlCache = new Map();
+async function _discoverSameDomainUrlsViaJina(seedUrl, { max = 10 } = {}){
+  try{
+    const seed = _cleanUrl(seedUrl);
+    if(!_hasHttpUrl(seed)) return [];
+    const cacheKey = seed;
+    if (_sameDomainUrlCache.has(cacheKey)) {
+      const v = _sameDomainUrlCache.get(cacheKey);
+      return Array.isArray(v) ? v.slice(0, max) : [];
+    }
+
+    const host = new URL(seed).hostname.replace(/^www\./,"");
+    const txt = await fetchTextViaJina(seed, { timeoutMs: 12000 });
+    const urlRe = /(https?:\/\/[^\s\)\]\}>"']+)/g;
+    const found = new Set();
+    let m;
+    while ((m = urlRe.exec(String(txt||""))) !== null){
+      const href = _cleanUrl(m[1]);
+      if (!_hasHttpUrl(href)) continue;
+      try{
+        const h = new URL(href).hostname.replace(/^www\./,"");
+        if (h !== host) continue;
+      }catch(_e){ continue; }
+      found.add(href);
+    }
+
+    const all = Array.from(found);
+    const pri = ["pets","pet","amenit","feature","floorplan","availability","pricing","fees","faq","utility","utilities","neighborhood","location","contact","policy","lease"];
+    all.sort((a,b)=>{
+      const la = a.toLowerCase();
+      const lb = b.toLowerCase();
+      const pa = pri.findIndex(p=>la.includes(p));
+      const pb = pri.findIndex(p=>lb.includes(p));
+      const ra = (pa===-1?999:pa);
+      const rb = (pb===-1?999:pb);
+      if (ra !== rb) return ra - rb;
+      return la.length - lb.length;
+    });
+
+    const out = _uniqList([seed, ...all]).slice(0, Math.max(3, max));
+    _sameDomainUrlCache.set(cacheKey, out);
+    return out.slice(0, max);
+  }catch(_e){
     return [];
   }
 }
 
-async function planListingExpansion(seedUrl, cfg){
-  const host = (()=>{ try { return new URL(seedUrl).host; } catch { return ""; } })();
-  const prompt = `
-You are planning a controlled multi-hop retrieval to fill missing apartment listing facts.
-Seed URL: ${seedUrl}
 
-Goal fields:
-- title
-- base_rent_usd
-- required_fees_monthly_usd
-- pet_policy (allowed | conditional | not_allowed | unknown)
-- pet_rent_monthly_usd
-- pet_fee_one_time_usd
-- address
-
-Return JSON only:
-{
-  "missing_fields": [ ... ],
-  "followup_urls": [ ... ],
-  "followup_queries": [ ... ],
-  "notes": "short"
+// =========================
+// V7: Multi-hop + Gate Geocode helpers
+// =========================
+function _isStrongAddress(s){
+  if(!s) return false;
+  const t = String(s).replace(/\s+/g, " ").trim();
+  // Require at least a street number OR a ZIP.
+  const hasNum = /\b\d{2,6}\b/.test(t);
+  const hasZip = /\b\d{5}(?:-\d{4})?\b/.test(t);
+  // Common US street suffixes
+  const hasSuffix = /\b(?:st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|pl|place|way|pkwy|parkway|ter|terrace|cir|circle)\b/i.test(t);
+  // If it's just "Chicago, IL" (or similar), reject.
+  const tooGeneric = /^\s*(?:chicago\s*,?\s*il(?:\s*\d{5})?)\s*$/i.test(t) || /^\s*il\s*$/i.test(t);
+  if (tooGeneric) return false;
+  return (hasZip || (hasNum && hasSuffix));
+}
+function _isStrongGeocodeQuery(q){
+  if(!q) return false;
+  // Pass-through if it contains lat/lon or a Google Maps coordinate pattern
+  if (parseLatLonFromText(q)) return true;
+  if (/google\.[^\/]+\/maps/i.test(String(q)) && /@-?\d{1,3}\.\d+,\s*-?\d{1,3}\.\d+/.test(String(q))) return true;
+  return _isStrongAddress(q);
 }
 
-Rules:
-- Prefer SAME HOST: ${host}; https only.
-- Max followup_urls: ${cfg.maxUrls}.
-- Max followup_queries: 4 (use site:${host} ...).
-- Do NOT invent numeric values.
-`.trim();
-
-  const tools = [];
-  if (cfg.useUrlContext) tools.push({ url_context: {} });
-  if (cfg.useSearch) tools.push({ google_search: {} });
-
-  const { textOut, meta } = await callGeminiGenerate({ promptText: prompt, tools, apiKey: cfg.apiKey, model: cfg.model, temperature: 0.1, maxOutputTokens: 512 });
-  const plan = safeParseJson(textOut) || { missing_fields: [], followup_urls: [], followup_queries: [], notes: "parse_failed" };
-
-  const likely = buildLikelySameOriginUrls(seedUrl);
-  const outUrls = new Set([ ...(Array.isArray(plan.followup_urls)?plan.followup_urls:[]) ]);
-  for (const u of likely){
-    if (outUrls.size >= cfg.maxUrls) break;
-    outUrls.add(u);
+function _extractStreetAddressFromText(text){
+  if(!text) return null;
+  const s = String(text).replace(/\r/g, "\n");
+  // Try "street, city, state zip" allowing line breaks
+  const re1 = /(\b\d{2,6}\s+[A-Za-z0-9][A-Za-z0-9 .'\-]{1,60}\s+(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Pl|Place|Way|Pkwy|Parkway|Ter|Terrace|Cir|Circle)\b(?:[^\n,]{0,40})?)[,\s]*\n?\s*(Chicago)\s*,\s*(IL)\s*(\d{5}(?:-\d{4})?)?/ig;
+  let best = null;
+  let m;
+  while ((m = re1.exec(s)) !== null){
+    const street = (m[1]||"").replace(/\s+/g," ").trim();
+    const zip = (m[4]||"").trim();
+    const cand = zip ? `${street}, Chicago, IL ${zip}` : `${street}, Chicago, IL`;
+    // Prefer candidates with ZIP.
+    if (!best) best = { cand, zip: !!zip, idx: m.index };
+    else if (!!zip && !best.zip) best = { cand, zip: true, idx: m.index };
   }
-  plan.followup_urls = Array.from(outUrls).slice(0, cfg.maxUrls);
-  plan._meta = meta;
-  return plan;
+  if (best) return best.cand;
+
+  // Fallback: pattern with zip somewhere later
+  const re2 = /(\b\d{2,6}\s+[A-Za-z0-9][A-Za-z0-9 .'\-]{1,60}\s+(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Pl|Place|Way|Pkwy|Parkway|Ter|Terrace|Cir|Circle)\b[^\n]{0,60}\bChicago\b[^\n]{0,40}\bIL\b[^\n]{0,20}\b\d{5}(?:-\d{4})?\b)/i;
+  const m2 = s.match(re2);
+  if (m2 && m2[1]) {
+    return m2[1].replace(/\s+/g, " ").trim();
+  }
+  return null;
 }
 
-async function extractListingMultiHop(seedUrl, plan, cfg){
-  const host = (()=>{ try { return new URL(seedUrl).host; } catch { return ""; } })();
-  const urls = [seedUrl, ...(Array.isArray(plan?.followup_urls)?plan.followup_urls:[])].filter(Boolean);
-  const queries = (Array.isArray(plan?.followup_queries)?plan.followup_queries:[]).filter(Boolean);
+function _pickTopFollowUrlsForJina(seedUrl){
+  const heur = _heuristicListingFollowups(seedUrl);
+  const urls = _uniqList([seedUrl, ...((heur && heur.urls) ? heur.urls : [])]);
+  const pri = ["/contact","/location","/about","/neighborhood","/pets","/pet-policy","/petpolicy","/amenities","/faq","/floorplans","/availability","/pricing"];
+  urls.sort((a,b) => {
+    const pa = pri.findIndex(p => a.toLowerCase().includes(p));
+    const pb = pri.findIndex(p => b.toLowerCase().includes(p));
+    const ra = (pa === -1 ? 999 : pa);
+    const rb = (pb === -1 ? 999 : pb);
+    return ra - rb;
+  });
+  return urls.slice(0, 6);
+}
 
-  const prompt = `
-Extract apartment listing facts using URL context and/or Google Search grounding.
+async function _jinaMultiPageExtractListing(seedUrl){
+  const urls = _pickTopFollowUrlsForJina(seedUrl);
+  const visited = [];
+  let bestAddr = null;
+  let bestTitle = null;
+
+  // best candidates (keep url/snippet for traceability)
+  let bestBase = null;   // {val, score, url, snip}
+  let bestTotal = null;  // {val, score, url, snip}
+  let bestPetPolicy = null;
+  let bestPetRent = null;
+  let bestPetFee = null;
+
+  const snippets = [];
+
+  const clip = (s, idx, span=140)=>{
+    const str = String(s||"");
+    const i = Math.max(0, Math.min(str.length, Number(idx)||0));
+    const a = Math.max(0, i - span);
+    const b = Math.min(str.length, i + span);
+    return str.slice(a,b).replace(/\s+/g," ").trim().slice(0, 220);
+  };
+
+  const scoreBase = (c)=>{
+    // mirror _pickBestBaseRent heuristics but keep score
+    let s = 0;
+    const ctx = String(c.ctx||"");
+    if (ctx.includes("rent")) s += 4;
+    if (ctx.includes("starting")) s += 3;
+    if (ctx.includes("per month") || ctx.includes("/mo") || ctx.includes("monthly")) s += 3;
+    if (ctx.includes("base rent")) s += 3;
+
+    if (ctx.includes("application")) s -= 6;
+    if (ctx.includes("admin")) s -= 6;
+    if (ctx.includes("deposit")) s -= 6;
+    if (ctx.includes("security")) s -= 6;
+    if (ctx.includes("one-time") || ctx.includes("one time")) s -= 4;
+    return s;
+  };
+
+  const scoreTotal = (c)=>{
+    let s = 0;
+    const ctx = String(c.ctx||"");
+    if (ctx.includes("monthly total")) s += 6;
+    if (ctx.includes("estimated monthly")) s += 6;
+    if (ctx.includes("total")) s += 2;
+    if (ctx.includes("includes")) s += 1;
+    if (ctx.includes("deposit") || ctx.includes("application") || ctx.includes("admin") || ctx.includes("security")) s -= 6;
+    return s;
+  };
+
+  for (const u of urls){
+    try{
+      const txt = await fetchTextViaJina(u, { timeoutMs: 12000 });
+      if(!txt) continue;
+      const str = String(txt);
+      visited.push(u);
+
+      // title hint
+      if(!bestTitle){
+        const head = str.slice(0, 2500);
+        const m1 = head.match(/^\s*Title:\s*(.+)$/mi);
+        if(m1 && m1[1]) bestTitle = m1[1].trim();
+      }
+
+      // address
+      if(!bestAddr){
+        const addr = _extractStreetAddressFromText(str);
+        if(addr){
+          bestAddr = addr;
+          const idx = str.toLowerCase().indexOf(String(addr).toLowerCase());
+          const clipTxt = idx >= 0 ? clip(str, idx) : String(addr).trim();
+          snippets.push({ field: "address", url: u, title: bestTitle || "", text: clipTxt, confidence: 0.65 });
+          if(_isStrongAddress(bestAddr)) {
+            // keep going; money/pet might be on other pages
+          }
+        }
+      }
+
+      // money candidates
+      const cands = _extractUsdCandidates(str) || [];
+      for (const c of cands){
+        // attach url/snippet for trace
+        c.url = u;
+        c.snip = clip(str, c.idx);
+      }
+      for (const c of cands){
+        if (c.val < 800 || c.val > 8000) continue;
+        const s = scoreBase(c);
+        if (!bestBase || s > bestBase.score || (s === bestBase.score && c.val < bestBase.val)) {
+          bestBase = { val: c.val, score: s, url: c.url, snip: c.snip };
+        }
+      }
+      for (const c of cands){
+        if (c.val < 800 || c.val > 12000) continue;
+        const s = scoreTotal(c);
+        if (!bestTotal || s > bestTotal.score || (s === bestTotal.score && c.val < bestTotal.val)) {
+          bestTotal = { val: c.val, score: s, url: c.url, snip: c.snip };
+        }
+      }
+
+      // pet policy + money
+      if(!bestPetPolicy){
+        const pol = _parsePetPolicy(str);
+        if (pol){
+          bestPetPolicy = pol;
+          const idx = str.toLowerCase().indexOf("pet");
+          snippets.push({ field: "policy.pets", url: u, title: bestTitle || "", text: idx>=0?clip(str,idx):clip(str,0), confidence: 0.55 });
+        }
+      }
+      if(bestPetRent == null){
+        const pr = _parsePetMoney(str, "rent");
+        if (pr != null){
+          bestPetRent = pr;
+          const idx = str.toLowerCase().indexOf("pet rent");
+          snippets.push({ field: "money.pet_rent", url: u, title: bestTitle || "", text: idx>=0?clip(str,idx):clip(str,0), confidence: 0.5 });
+        }
+      }
+      if(bestPetFee == null){
+        const pf = _parsePetMoney(str, "fee");
+        if (pf != null){
+          bestPetFee = pf;
+          const idx = str.toLowerCase().indexOf("pet fee");
+          snippets.push({ field: "money.pet_fee", url: u, title: bestTitle || "", text: idx>=0?clip(str,idx):clip(str,0), confidence: 0.5 });
+        }
+      }
+    }catch(_e){
+      // ignore
+    }
+  }
+
+  const base_rent_usd = bestBase ? bestBase.val : null;
+  const monthly_total_usd = bestTotal ? bestTotal.val : null;
+
+  let required_fees_monthly_usd = null;
+  if (Number.isFinite(base_rent_usd) && Number.isFinite(monthly_total_usd)){
+    const diff = monthly_total_usd - base_rent_usd;
+    if (diff > 0 && diff < 2500) required_fees_monthly_usd = Math.round(diff);
+  }
+
+  if (bestBase) snippets.push({ field: "money.rent", url: bestBase.url, title: bestTitle || "", text: bestBase.snip, confidence: 0.55 });
+  if (required_fees_monthly_usd != null && bestTotal) snippets.push({ field: "money.fees", url: bestTotal.url, title: bestTitle || "", text: bestTotal.snip, confidence: 0.45 });
+
+  return {
+    title: bestTitle,
+    address: bestAddr,
+    base_rent_usd,
+    required_fees_monthly_usd,
+    pet_policy: bestPetPolicy,
+    pet_rent_monthly_usd: bestPetRent,
+    pet_fee_one_time_usd: bestPetFee,
+    supporting_snippets: snippets,
+    visitedUrls: visited
+  };
+}
+function _isEmptyListingExtraction(ex){
+  if (!ex || typeof ex !== "object") return true;
+  const sn = Array.isArray(ex.supporting_snippets) ? ex.supporting_snippets.filter(s => s && String(s.text||"").trim()) : [];
+  const hasAddress = ex.address != null && String(ex.address).trim().length >= 6;
+  const hasPet = ex.pet_policy != null && String(ex.pet_policy).trim().length >= 2;
+  const hasMoney = ["base_rent_usd","required_fees_monthly_usd","pet_rent_monthly_usd","pet_fee_one_time_usd"].some(k => {
+    const v = ex[k];
+    return (typeof v === "number" && Number.isFinite(v)) || (v != null && String(v).trim() !== "" && !isNaN(Number(v)));
+  });
+  // Treat "title-only" responses as empty so we can trigger search-backed multi-hop pass.
+  return !(hasAddress || hasPet || hasMoney || sn.length > 0);
+}
+function _inferUsedSearch(raw){
+  try{
+    const c = raw?.candidates?.[0] || null;
+    return !!(c?.groundingMetadata || c?.grounding_metadata || raw?.groundingMetadata || raw?.grounding_metadata);
+  }catch(_e){ return false; }
+}
+function _inferUsedUrlContext(raw){
+  try{
+    const c = raw?.candidates?.[0] || null;
+    return !!(c?.urlContextMetadata || c?.url_context_metadata || raw?.urlContextMetadata || raw?.url_context_metadata);
+  }catch(_e){ return false; }
+}
+
+async function geminiSearchSeedSources(seedUrl, unitCtx, cfg){
+  // Strict search-first step: ask Gemini to use google_search and return a small set of high-value URLs
+  // (official pets/amenities/fees pages + third-party listings + reviews)
+  const addr = (unitCtx && unitCtx.address) ? String(unitCtx.address) : "";
+  const name = (unitCtx && unitCtx.name) ? String(unitCtx.name) : "";
+  const city = (unitCtx && unitCtx.city) ? String(unitCtx.city) : "";
+  const qBase = (name || addr || seedUrl || "").slice(0, 300);
+
+  const prompt = `You are a web researcher. You MUST call the google_search tool.
+
+Goal: find sources that help extract (1) base rent examples, (2) required monthly fees, (3) pet policy + pet rent/fees, and (4) qualitative pros/cons (reviews).
 
 Seed URL: ${seedUrl}
+Known hints: name="${name}", address="${addr}", city="${city}"
 
-You may use these URLs:
-${urls.map(u=>`- ${u}`).join("\n")}
-
-If needed, run these search queries:
-${queries.length?queries.map(q=>`- ${q}`).join("\n"): `- site:${host} pet policy\n- site:${host} "starting at" rent\n- site:${host} fees`}
-
-Return JSON only:
+Return JSON only, schema:
 {
-  "title": string|null,
-  "address": string|null,
-  "base_rent_usd": number|null,
-  "required_fees_monthly_usd": number|null,
-  "pet_policy": "allowed"|"conditional"|"not_allowed"|"unknown"|null,
-  "pet_rent_monthly_usd": number|null,
-  "pet_fee_one_time_usd": number|null,
-  "supporting_snippets": [
-    { "field": string, "url": string, "title": string|null, "text": string }
+  "queries": string[],
+  "sources": [
+    {"url": string, "title": string, "category": "official|third_party_listing|reviews|policy|fees|other", "priority": 1|2|3}
   ]
 }
 
 Rules:
-- Do NOT guess; if not found return null/unknown.
-- supporting_snippets max ${cfg.maxSnippets}; each text <= 280 chars; must support the field.
-- Prefer same-host (${host}) sources when available.
-`.trim();
+- MUST use google_search tool. If you did NOT use it / cannot use it, return {"error":"GOOGLE_SEARCH_NOT_USED"} only.
+- Provide 8-12 sources.
+- At least 3 sources MUST be official site pages (prefer /pets, /amenities, /fees, /faq, /floorplans, /contact).
+- At least 3 sources MUST be reputable third-party listing/review pages (e.g., Apartments.com, RentCafe, Google Reviews, Yelp, etc.; Reddit allowed as a last resort).
+- Include at least one "policy" source and one "fees" source and one "reviews" source.
+- Prefer static/readable pages (HTML/PDF) and avoid login-walled pages.
+- De-duplicate domains (max 2 sources per domain).`;
+
+  const tools = [{ google_search: {} }];
+
+  const out = await geminiGenerateContent(cfg, {
+    promptText: prompt,
+    tools,
+    temperature: 0.1,
+    maxOutputTokens: 700
+  });
+
+  const txt = out.text || "";
+  const parsed = _safeJsonFromText(txt) || {};
+  const sources = Array.isArray(parsed.sources) ? parsed.sources : [];
+  return {
+    sources,
+    queries: Array.isArray(parsed.queries) ? parsed.queries : [],
+    rawText: txt,
+    meta: out.raw || null
+  };
+}
+
+async function geminiPlanListingFollowups(url, unitCtx, cfg){
+  const host = (() => { try { return new URL(url).hostname; } catch(_e){ return ""; } })();
+  const nameHint = String((unitCtx && (unitCtx.name || unitCtx.buildingName || unitCtx.title || unitCtx.label)) || "").trim();
+  const addrHint = String((unitCtx && unitCtx.address) || "").trim();
+  const promptText = [
+    "You are a retrieval planner. Your job: for the given apartment listing URL, propose follow-up URLs/queries to fill missing fields.",
+    `Seed URL: ${url}`,
+    host ? `Prefer same hostname (site): ${host}` : "",
+    nameHint ? `Name hint: ${nameHint}` : "",
+    addrHint ? `Address hint: ${addrHint}` : "",
+    "",
+    "Target fields:",
+    "- title (building/unit name)",
+    "- address (street/city/state/zip if possible)",
+    "- base_rent_usd (monthly)",
+    "- required_fees_monthly_usd",
+    "- pet_policy (allowed/not_allowed/conditional + notes if any)",
+    "- pet_rent_monthly_usd",
+    "- pet_fee_one_time_usd",
+    "",
+    "Return JSON only with this shape:",
+    "{",
+    '  "seed_url": "...",',
+    '  "followup_urls": [{"url":"...","reason":"...","priority":1}],',
+    '  "followup_queries": [{"query":"site:... ...","reason":"...","priority":1}],',
+    '  "notes": "..."',
+    "}",
+    "",
+    "Keep followup_urls <= 6 and followup_queries <= 6."
+  ].filter(Boolean).join("\n");
 
   const tools = [];
   if (cfg.useUrlContext) tools.push({ url_context: {} });
   if (cfg.useSearch) tools.push({ google_search: {} });
 
-  const { textOut, meta } = await callGeminiGenerate({ promptText: prompt, tools, apiKey: cfg.apiKey, model: cfg.model, temperature: 0.1, maxOutputTokens: 768 });
-  const extracted = safeParseJson(textOut) || {
-    title: null, address: null,
-    base_rent_usd: null, required_fees_monthly_usd: null,
-    pet_policy: null, pet_rent_monthly_usd: null, pet_fee_one_time_usd: null,
-    supporting_snippets: []
+  const out = await geminiGenerateContent(cfg, { promptText, tools, maxOutputTokens: 512 });
+  const plan = _safeJsonFromText(out.text);
+  return { plan, meta: out.raw };
+}
+
+async function geminiExtractListing(url, plan, unitCtx, cfg){
+  const followUrls0 = (plan && Array.isArray(plan.followup_urls)) ? plan.followup_urls.map(x => x?.url).filter(Boolean) : [];
+  const followQueries0 = (plan && Array.isArray(plan.followup_queries)) ? plan.followup_queries.map(x => x?.query).filter(Boolean) : [];
+  const heur = _heuristicListingFollowups(url);
+  let discoveredUrls = [];
+  try{ discoveredUrls = await _discoverSameDomainUrlsViaJina(url, { max: 12 }); }catch(_e){}
+  const nameHint = String((unitCtx && (unitCtx.name || unitCtx.buildingName || unitCtx.title || unitCtx.label)) || "").trim();
+  const addrHint = String((unitCtx && unitCtx.address) || "").trim();
+  const extraQueries = [];
+  if (nameHint) {
+    extraQueries.push(`${nameHint} pet policy`);
+    extraQueries.push(`${nameHint} pet rent fee`);
+    extraQueries.push(`${nameHint} required fees`);
+    extraQueries.push(`site:apartments.com ${nameHint}`);
+    extraQueries.push(`site:rentcafe.com ${nameHint}`);
+  }
+  if (addrHint) {
+    extraQueries.push(`\"${addrHint}\" pet policy`);
+    extraQueries.push(`\"${addrHint}\" rent`);
+  }
+  const followUrls = _uniqList([url, ...followUrls0, ...(heur.urls || []), ...discoveredUrls]).slice(0, 12);
+  const followQueries = _uniqList([...(followQueries0 || []), ...(heur.queries || []), ...extraQueries]).slice(0, 10);
+
+  const promptText = [
+    "You are a careful extraction agent. Use URL context tool (and optionally web search tool) to extract key pricing and pet policy fields from the listing.",
+    "Return JSON only, no markdown.",
+    "",
+    "Schema:",
+    "{",
+    '  "title": string|null,',
+    '  "address": string|null,',
+    '  "base_rent_usd": number|null,',
+    '  "required_fees_monthly_usd": number|null,',
+    '  "pet_policy": string|null,',
+    '  "pet_rent_monthly_usd": number|null,',
+    '  "pet_fee_one_time_usd": number|null,',
+    '  "supporting_snippets": [',
+    '    {"field": "base_rent_usd", "url": "...", "title": "...", "text": "...", "confidence": 0.0}',
+    "  ]",
+    "}",
+    "",
+    `Seed URL: ${url}`,
+    ...(followUrls.length ? ["Candidate URLs to read (url_context):", ...followUrls.map(u => `- ${u}`)] : []),
+    ...(followQueries.length ? ["Follow-up queries (for web search tool):", ...followQueries.map(q => `- ${q}`)] : []),
+    "",
+    "Rules:",
+    "- You MUST use the url_context tool to read the Seed URL and as many Candidate URLs as needed (when accessible).",
+    "- If you used a follow-up URL, include its URL in supporting_snippets.",
+    "- Do NOT output any numeric value unless you include a supporting_snippet whose text contains that number (or a clear range containing it).",
+    "- supporting_snippets.text should be a short excerpt (<= 200 chars) copied/paraphrased from the page content you saw.",
+    "- Keep supporting_snippets <= 12.",
+  ].join("\n");
+
+  const tools = [];
+  if (cfg.useUrlContext) tools.push({ url_context: {} });
+  if (cfg.useSearch) tools.push({ google_search: {} });
+
+  const out1 = await geminiGenerateContent(cfg, { promptText, tools, maxOutputTokens: 768 });
+  let extracted = _safeJsonFromText(out1.text);
+  let raw = out1.raw;
+
+  // If empty and search is enabled, do one more pass with stronger "search-first" instruction.
+  if (cfg && cfg.useSearch && _isEmptyListingExtraction(extracted)) {
+    const promptText2 = [
+      "The previous extraction returned empty. Now you MUST use the google_search tool to find readable sources for rent/fees/pet policy/address. If the official site is JS-heavy or hides pricing, pivot to alternative sources (RentCafe, Apartments.com, Zillow, Google Business Profile/Maps, leasing PDFs/FAQs, resident portal help pages). Third-party sources are allowed. Prefer sources that clearly show the numbers/pet rules.",
+      "Tool-use requirements: run google_search at least once; open at least 3 URLs total via url_context (seed + at least two follow-up URLs) when accessible; include at least one follow-up URL that is NOT the seed domain if the seed does not contain the needed facts; include exact supporting_snippets from pages you read.",
+      "Then extract the fields again. Return JSON only with the same schema. Only fill values that have a supporting_snippet containing the literal number/claim.",
+      "",
+      `Seed URL: ${url}`,
+      ...(followQueries.length ? ["Search queries to run:", ...followQueries] : []),
+      ...(followUrls.length ? ["Also read these URLs (url_context) if helpful:", ...followUrls] : []),
+      "",
+      "Remember: supporting_snippets <= 12, each <= 200 chars."
+    ].join("\n");
+
+    const tools2 = [];
+    if (cfg.useUrlContext) tools2.push({ url_context: {} });
+    tools2.push({ google_search: {} });
+
+    try{
+      const out2 = await geminiGenerateContent(cfg, { promptText: promptText2, tools: tools2, maxOutputTokens: 768 });
+      const extracted2 = _safeJsonFromText(out2.text);
+      if (extracted2 && typeof extracted2 === "object") {
+        extracted = extracted2;
+        raw = out2.raw || raw;
+      }
+    }catch(_e){
+      // ignore; keep first pass
+    }
+  }
+
+  return { extracted, meta: raw };
+}
+
+async function geminiRagListing(url, unitCtx, cfg){
+  let searchRes = null;
+
+  // 0) Search-first seed (optional but can be required)
+  if (cfg && cfg.useSearch) {
+    // Try up to 2 times to get a grounded response.
+    let last = null;
+    for (let i=0;i<2;i++){
+      try{
+        last = await geminiSearchSeedSources(url, unitCtx, cfg);
+        const used = _inferUsedSearch(last.meta);
+        if (used) { searchRes = last; break; }
+        // If not used, strengthen the prompt on retry by slightly changing hints.
+        if (i === 0) {
+          // tweak context to encourage search
+          const tmpCtx = { ...(unitCtx||{}), city: (unitCtx?.city || "Chicago, IL") };
+          last = await geminiSearchSeedSources(url, tmpCtx, cfg);
+          if (_inferUsedSearch(last.meta)) { searchRes = last; break; }
+        }
+      }catch(e){
+        // keep last error; we may fail hard below in strict mode
+        last = { error: String(e && e.message ? e.message : e), sources: [], queries: [], meta: null };
+      }
+    }
+  }
+
+  // 1) Plan follow-up URLs (can also use tools)
+  const planRes = await geminiPlanListingFollowups(url, unitCtx, cfg);
+
+  // Merge search-derived sources into followups (prioritize)
+  try{
+    if (searchRes && Array.isArray(searchRes.sources) && planRes && planRes.plan){
+      const extra = searchRes.sources
+        .map(s => (s && s.url) ? String(s.url).trim() : "")
+        .filter(Boolean);
+      const base = Array.isArray(planRes.plan.followup_urls) ? planRes.plan.followup_urls : [];
+      planRes.plan.followup_urls = Array.from(new Set([...extra, ...base])).slice(0, 12);
+    }
+  }catch(_e){}
+
+  // 2) Extract facts using URL context + optional search
+  const extRes = await geminiExtractListing(url, planRes.plan, unitCtx, cfg);
+
+  const usedSearch = _inferUsedSearch(extRes.meta) || _inferUsedSearch(planRes.meta) || _inferUsedSearch(searchRes?.meta);
+  const usedUrlCtx = _inferUsedUrlContext(extRes.meta) || _inferUsedUrlContext(planRes.meta);
+  const method = usedSearch ? "rag_search_grounded" : (usedUrlCtx ? "rag_url_context" : "rag_unverified");
+
+  // If strict grounding is enabled, require at least one grounded response (search-first or planner/extractor)
+  if (cfg && cfg.useSearch && cfg.requireGrounding && !usedSearch){
+    throw new Error("Google Search grounding was required but no call returned groundingMetadata (planner/extractor/search). This usually means: (1) the google_search tool was skipped by the model, or (2) your API key/project does not have access to Search grounding (often requires billing/paid tier), or (3) the selected model does not support google_search for this endpoint.");
+  }
+
+  return {
+    method,
+    usedSearch,
+    usedUrlContext: usedUrlCtx,
+    seedUrl: url,
+    plan: planRes.plan || null,
+    extracted: extRes.extracted || null,
+    searchSeed: searchRes ? { sources: searchRes.sources || [], queries: searchRes.queries || [] } : null,
+    meta: {
+      searcher: searchRes?.meta || null,
+      planner: planRes.meta || null,
+      extractor: extRes.meta || null
+    }
   };
-  return { extracted, meta };
 }
 
-async function runListingRag(seedUrl){
-  const cfg = loadGeminiCfg();
-  if (!cfg.apiKey || !cfg.model) throw new Error("Gemini not configured (missing apiKey/model).");
-  const plan = await planListingExpansion(seedUrl, cfg);
-  const { extracted, meta } = await extractListingMultiHop(seedUrl, plan, cfg);
-  return { plan, extracted, meta, cfgUsed: { model: cfg.model, useUrlContext: cfg.useUrlContext, useSearch: cfg.useSearch } };
+
+// =============================
+// Qualitative Listing Insights (RAG)
+// - Produces bio + tags + overlooked checks, all evidence-backed where possible
+// =============================
+// - Produces bio + tags + overlooked checks, all evidence-backed where possible
+// =============================
+
+function _isNonEmptyInsight(obj){
+  if(!obj || typeof obj !== "object") return false;
+  const bio = (obj.bio || obj.insights_bio || "");
+  const tags = obj.tags || [];
+  const perks = obj.perks || [];
+  const risks = obj.risks || [];
+  const checks = obj.overlooked_checks || obj.notes_to_verify || [];
+  return (String(bio||"").trim().length > 0) || (Array.isArray(tags) && tags.length) || (Array.isArray(perks) && perks.length) || (Array.isArray(risks) && risks.length) || (Array.isArray(checks) && checks.length);
 }
 
-// =========================
-// End Gemini RAG
-// =========================
+function _summarizeOpenDataForPrompt(u){
+  const out = {};
+  try{
+    // These names exist in this index's unit model (best-effort)
+    if (u.crimeCount12mo500m != null) out.crimeCount12mo500m = u.crimeCount12mo500m;
+    if (u.nightWalkRisk != null) out.nightWalkRisk = u.nightWalkRisk;
+    if (u.nearestGroceryM != null) out.nearestGroceryM = u.nearestGroceryM;
+    if (u.groceryCount800m != null) out.groceryCount800m = u.groceryCount800m;
+    if (u.walkabilityEpa != null) out.walkabilityEpa = u.walkabilityEpa;
+    if (u.nearestTransitM != null) out.nearestTransitM = u.nearestTransitM;
+    if (u.parkingCount500m != null) out.parkingCount500m = u.parkingCount500m;
+    if (u.commuteMin != null) out.commuteMin = u.commuteMin;
+    if (u.transportNoiseDb != null) out.transportNoiseDb = u.transportNoiseDb;
+  }catch(_e){}
+  return out;
+}
+
+function _trimText(t, max=2600){
+  const s = String(t||"");
+  if (s.length <= max) return s;
+  return s.slice(0, max) + "\n...[truncated]";
+}
+
+function _extractRelevantChunks(text, maxChars=2400){
+  const s = String(text||"");
+  if (!s) return "";
+  const keywords = [
+    "pet", "pets", "dog", "cat",
+    "amenit", "fitness", "gym", "pool", "rooftop", "deck",
+    "parking", "garage", "ev", "charging",
+    "fee", "fees", "deposit", "move-in", "application",
+    "lease", "short", "term", "airbnb", "hotel", "condo",
+    "noise", "train", "transit", "cta", "highway", "traffic",
+    "lake", "view", "views", "floor", "window", "balcony"
+  ];
+  const lower = s.toLowerCase();
+  const hits = [];
+  for (const kw of keywords){
+    const i = lower.indexOf(kw);
+    if (i >= 0){
+      const start = Math.max(0, i - 320);
+      const end = Math.min(s.length, i + 980);
+      hits.push(s.slice(start, end));
+    }
+    if (hits.join("\n---\n").length >= maxChars) break;
+  }
+  if (!hits.length){
+    return _trimText(s, maxChars);
+  }
+  let joined = hits.join("\n---\n");
+  if (joined.length > maxChars) joined = joined.slice(0, maxChars);
+  return joined;
+}
+
+async function _jinaMultiPageTextBundle(seedUrl){
+  const urls = _uniqList([seedUrl].concat((_heuristicListingFollowups(seedUrl)?.urls || [])).slice(0, 7));
+  const docs = [];
+  for (const u of urls){
+    try{
+      const txt = await fetchTextViaJina(u);
+      if (!txt) continue;
+      const title = await _fetchTitleHintViaJina(u).catch(()=> "");
+      const chunk = _extractRelevantChunks(txt, 2400);
+      if (!chunk) continue;
+      docs.push({ url: u, title: title || "", text: chunk });
+    }catch(_e){}
+  }
+  return docs;
+}
+
+async function geminiExtractListingInsights(seedUrl, u, cfg){
+  const hasUrlCtx = !!(cfg && cfg.useUrlContext);
+  const hasSearch = !!(cfg && cfg.useSearch);
+  const tools = [];
+  if (hasUrlCtx) tools.push({ url_context: {} });
+  if (hasSearch) tools.push({ google_search: {} });
+
+  const openData = _summarizeOpenDataForPrompt(u);
+  const buildingHint = (u.name || u.buildingName || u.title || u.label || "").trim();
+  const addrHint = (u.address || "").trim();
+
+  const prompt = `
+You are an evidence-first researcher. Identify the apartment/building from the seed URL + address.
+Goal: produce qualitative insights that complement numeric open-data (amenities, pet policy, overlooked checks, location risks/benefits).
+Use URL context and (if available) Google Search grounding. Do NOT invent facts.
+
+Return JSON only in this shape:
+{
+  "bio": string,                       // 2-4 sentences, <= 90 words
+  "tags": [                            // 6-12 items; ONLY include if you can cite a snippet
+    {
+      "tag": string,
+      "category": "amenity"|"policy"|"location"|"risk"|"building_type"|"view"|"management",
+      "confidence": number,            // 0.0-1.0
+      "source": { "url": string, "title": string, "text": string }
+    }
+  ],
+  "perks": [ { "text": string, "source": { "url": string, "title": string, "text": string } } ],
+  "risks": [ { "text": string, "source": { "url": string, "title": string, "text": string } } ],
+  "overlooked_checks": [ { "check": string, "why": string } ],
+  "source_urls": [string]
+}
+
+Hard rules:
+- For tags/perks/risks with confidence >= 0.6, source.text MUST be a verbatim supporting snippet (<= 40 words) and source.url/title must be set.
+- If you cannot find evidence for something, put it into overlooked_checks (without pretending it's true).
+- Do not output markdown.
+
+Tool-use requirements:
+- Run google_search at least once when enabled.
+- Open at least 2 URLs via url_context (seed + at least one follow-up) when accessible.
+- If the official site is JS-heavy or hides details, pivot to alternative readable sources (Apartments.com, RentCafe, Zillow, leasing PDFs, FAQs, Google Business Profile).
+
+Inputs:
+seed_url: ${seedUrl}
+address_hint: ${addrHint || "unknown"}
+building_hint: ${buildingHint || "unknown"}
+open_data_summary_json: ${JSON.stringify(openData)}
+`;
+
+  const res = await geminiGenerateContent(cfg, {
+    promptText: prompt.trim(),
+    tools,
+    temperature: 0.1,
+    maxOutputTokens: 800
+  });
+  const parsed = _safeJsonFromText(res.text);
+  return { parsed, meta: res.raw };
+}
+
+async function geminiInsightsFromProvidedDocs(seedUrl, docs, u, cfg){
+  const openData = _summarizeOpenDataForPrompt(u);
+  const buildingHint = (u.name || u.buildingName || u.title || u.label || "").trim();
+  const addrHint = (u.address || "").trim();
+
+  const prompt = `
+You are an evidence-first analyst. You are given extracted web page text snippets (each includes url/title/text).
+Goal: produce qualitative insights (bio + tags + perks + risks + overlooked checks) ONLY using the provided docs.
+Do NOT invent facts. Cite sources by copying short snippets from provided docs.
+
+Return JSON only in the exact same shape as below:
+{
+  "bio": string,
+  "tags": [{"tag":string,"category":string,"confidence":number,"source":{"url":string,"title":string,"text":string}}],
+  "perks": [{"text":string,"source":{"url":string,"title":string,"text":string}}],
+  "risks": [{"text":string,"source":{"url":string,"title":string,"text":string}}],
+  "overlooked_checks": [{"check":string,"why":string}],
+  "source_urls": [string]
+}
+
+Inputs:
+seed_url: ${seedUrl}
+address_hint: ${addrHint || "unknown"}
+building_hint: ${buildingHint || "unknown"}
+open_data_summary_json: ${JSON.stringify(openData)}
+
+Provided docs:
+${docs.map((d,i)=>`[DOC ${i+1}] url=${d.url}\ntitle=${d.title||""}\ntext:\n${_trimText(d.text||"", 2600)}\n`).join("\n")}
+`;
+
+  const res = await geminiGenerateContent(cfg, {
+    promptText: prompt.trim(),
+    tools: [], // No tools; rely on provided docs to avoid JS-heavy URL context failure.
+    temperature: 0.1,
+    maxOutputTokens: 900
+  });
+  const parsed = _safeJsonFromText(res.text);
+  return { parsed, meta: res.raw };
+}
+
+async function geminiExtractListingFromProvidedDocs(seedUrl, docs, unitCtx, cfg){
+  const safeDocs = (Array.isArray(docs) ? docs : []).slice(0, 6).map(d => ({
+    url: String(d?.url || ""),
+    title: String(d?.title || ""),
+    text: String(d?.text || "").slice(0, 2400)
+  })).filter(d => d.url && d.text);
+
+  const sys = "You are an evidence-grounded extraction assistant. Use ONLY the provided docs; do not invent. If not present, return null.";
+  const prompt = {
+    seed_url: seedUrl,
+    unit_context: {
+      address: String((unitCtx && unitCtx.address) || ""),
+      name: String((unitCtx && (unitCtx.name || unitCtx.buildingName || unitCtx.title || unitCtx.label)) || ""),
+      city_hint: String((unitCtx && unitCtx.cityHint) || "")
+    },
+    task: "Extract base rent, required monthly fees, and pet policy details for an apartment building/unit. Also return supporting snippets with citations.",
+    output_schema: {
+      title: "string|null",
+      address: "string|null",
+      base_rent_usd: "number|null",
+      required_fees_monthly_usd: "number|null",
+      pet_policy: "\"allowed\"|\"not_allowed\"|\"conditional\"|\"unknown\"|null",
+      pet_rent_monthly_usd: "number|null",
+      pet_fee_one_time_usd: "number|null",
+      supporting_snippets: [
+        { "field":"string", "url":"string", "title":"string|null", "text":"string", "confidence":"0..1" }
+      ]
+    },
+    docs: safeDocs
+  };
+
+  const res = await geminiGenerateContent(cfg, {
+    promptText: sys + "\n\nReturn JSON only.\n\n" + JSON.stringify(prompt),
+    tools: [], // No tools; rely on provided docs for stability.
+    temperature: 0.1,
+    maxOutputTokens: 900
+  });
+
+  const parsed = safeParseJsonFromText(res && res.text ? res.text : "");
+  return { parsed, meta: res && res.raw ? res.raw : null };
+}
+
+
+
+// =============================
+// V11.5: Stable Insights RAG (Search → URL list → URL-context read → Evidence-backed insights)
+// - Search is done in code (DDG HTML via Jina) to avoid model tool-skipping.
+// - Gemini only does synthesis and optional URL-context reading over the discovered URL list.
+// =============================
+
+async function geminiPlanListingSearch(seedUrl, u, cfg){
+  const addrHint = String((u && u.address) || "").trim();
+  const buildingHint = String((u && (u.buildingName || u.name || u.title || u.label)) || "").trim();
+  let host = "";
+  try{ if (_hasHttpUrl(seedUrl)) host = new URL(seedUrl).hostname.replace(/^www\./,""); }catch(_e){ host = ""; }
+
+  const prompt = `
+You are a web source discovery planner for an apartment building/unit.
+You MUST NOT browse the web. You only output search queries and optional target domains.
+
+Return JSON only with this exact schema:
+{
+  "queries": string[],
+  "preferred_domains": string[],
+  "direct_urls": string[],
+  "max_urls_total": number,
+  "max_urls_per_query": number
+}
+
+Inputs:
+- seed_url: ${_hasHttpUrl(seedUrl) ? seedUrl : "null"}
+- host_hint: ${host || "null"}
+- building_hint: ${buildingHint || "null"}
+- address_hint: ${addrHint || "null"}
+
+Guidelines:
+- Include queries to find: rent/pricing, required monthly fees/utilities, pet policy (restrictions + rent + fee), amenities, parking, management, and reviews.
+- Prefer authoritative sources first: official site (if host_hint exists), rentcafe, apartments.com, zillow, hotpads, apartmentlist, yelp, google maps reviews.
+- Include at least 2 review-focused queries and at least 2 pet-policy queries.
+- Use site: filters when host_hint is available.
+- Keep queries concise and high recall; do not include tracking params.
+`;
+
+  const res = await geminiGenerateContent(cfg, {
+    promptText: prompt.trim(),
+    tools: [],
+    temperature: 0.1,
+    maxOutputTokens: 500
+  });
+
+  let plan = _safeJsonFromText(res.text) || {};
+  // Normalize / defaults
+  const arr = (x)=>Array.isArray(x)?x:[]; 
+  plan.queries = arr(plan.queries).map(s=>String(s||"").trim()).filter(Boolean);
+  plan.preferred_domains = arr(plan.preferred_domains).map(s=>String(s||"").trim().replace(/^https?:\/\//,"").replace(/^www\./,"")).filter(Boolean);
+  plan.direct_urls = arr(plan.direct_urls).map(s=>_cleanUrl(String(s||"").trim())).filter(_hasHttpUrl);
+
+  plan.max_urls_total = Number.isFinite(Number(plan.max_urls_total)) ? Math.max(6, Math.min(30, Number(plan.max_urls_total))) : 18;
+  plan.max_urls_per_query = Number.isFinite(Number(plan.max_urls_per_query)) ? Math.max(3, Math.min(10, Number(plan.max_urls_per_query))) : 6;
+
+  // Fallback heuristics if planner returned nothing
+  if (!plan.queries.length){
+    const b = buildingHint || _inferBuildingHint(u, seedUrl) || "";
+    if (host) {
+      plan.queries.push(`site:${host} pet policy`);
+      plan.queries.push(`site:${host} amenities`);
+      plan.queries.push(`site:${host} pricing rent`);
+      plan.queries.push(`site:${host} fees utilities`);
+    }
+    if (b) {
+      plan.queries.push(`${b} pet policy`);
+      plan.queries.push(`${b} amenities`);
+      plan.queries.push(`${b} reviews`);
+      plan.queries.push(`site:apartments.com ${b} Chicago`);
+      plan.queries.push(`site:rentcafe.com ${b}`);
+      plan.preferred_domains.push("apartments.com","rentcafe.com","yelp.com","google.com","zillow.com");
+    }
+    if (addrHint) {
+      plan.queries.push(`"${addrHint}" pet policy`);
+      plan.queries.push(`"${addrHint}" rent fees`);
+      plan.queries.push(`"${addrHint}" reviews`);
+    }
+  }
+
+  // Seed domain as preferred when present
+  if (host) plan.preferred_domains.unshift(host);
+
+  plan.queries = _uniqList(plan.queries).slice(0, 10);
+  plan.preferred_domains = _uniqList(plan.preferred_domains).slice(0, 10);
+  plan.direct_urls = _uniqList(plan.direct_urls).slice(0, 10);
+
+  return { plan, meta: res.raw };
+}
+
+function _scoreUrlStable(url, seedUrl, preferredDomains){
+  const u = String(url || "");
+  let s = 0;
+  let host = "";
+  try{ host = new URL(u).hostname.replace(/^www\./,""); }catch(_e){ host = ""; }
+  let seedHost = "";
+  try{ if (_hasHttpUrl(seedUrl)) seedHost = new URL(seedUrl).hostname.replace(/^www\./,""); }catch(_e){ seedHost = ""; }
+
+  const lower = u.toLowerCase();
+
+  // Prefer official host
+  if (seedHost && host === seedHost) s += 30;
+  if (seedHost && host.endsWith("." + seedHost)) s += 22;
+
+  // Prefer planner domains
+  const pref = Array.isArray(preferredDomains) ? preferredDomains : [];
+  for (const d of pref) {
+    const dd = String(d || "").toLowerCase();
+    if (!dd) continue;
+    if (host === dd || host.endsWith("." + dd) || lower.includes(dd)) s += 14;
+  }
+
+  // Known strong sources
+  const strong = ["apartments.com","rentcafe.com","zillow.com","hotpads.com","apartmentlist.com","domu.com","apartmentfinder.com","rent.com","yelp.com","google.com/maps","reddit.com"];
+  for (const d of strong) if (lower.includes(d)) s += 8;
+
+  // Content hints
+  if (lower.includes("pet")) s += 3;
+  if (lower.includes("amenit")) s += 3;
+  if (lower.includes("fee")) s += 2;
+  if (lower.includes("utilit")) s += 2;
+  if (lower.includes("review")) s += 3;
+  if (lower.includes("parking")) s += 2;
+  if (lower.includes("faq")) s += 1;
+  if (lower.endsWith(".pdf")) s += 2;
+
+  // Penalize obvious junk
+  if (lower.includes("facebook.com")) s -= 2; // often noisy
+  if (lower.includes("utm_")) s -= 1;
+
+  return s;
+}
+
+function _rankAndTrimUrlsStable(urls, seedUrl, preferredDomains, maxTotal){
+  const arr = (Array.isArray(urls) ? urls : []).map(_cleanUrl).filter(_hasHttpUrl);
+  const uniq = _uniqList(arr);
+  const scored = uniq.map(u => ({ u, s: _scoreUrlStable(u, seedUrl, preferredDomains) }));
+  scored.sort((a,b)=>b.s-a.s);
+  const out = scored.map(x=>x.u);
+  return out.slice(0, Number.isFinite(Number(maxTotal)) ? Number(maxTotal) : 18);
+}
+
+async function stableDiscoverListingUrls(seedUrl, u, cfg){
+  const hasSeed = _hasHttpUrl(seedUrl);
+  const addrHint = String((u && u.address) || "").trim();
+
+  // Plan queries with Gemini (no tools)
+  const planned = await geminiPlanListingSearch(hasSeed ? seedUrl : "", u, cfg);
+  const plan = planned.plan || {};
+  const preferredDomains = plan.preferred_domains || [];
+
+  // Start URL set with seed + heuristic followups (if seed exists)
+  const urlSet = new Set();
+  if (hasSeed) urlSet.add(_cleanUrl(seedUrl));
+  if (hasSeed){
+    try{
+      const fu = _heuristicListingFollowups(seedUrl);
+      if (fu && Array.isArray(fu.urls)) for (const u0 of fu.urls) if (_hasHttpUrl(u0)) urlSet.add(_cleanUrl(u0));
+      // Treat followup queries as extra signals
+      if (fu && Array.isArray(fu.queries) && fu.queries.length) {
+        plan.queries = _uniqList([...(plan.queries||[]), ...fu.queries]).slice(0, 12);
+      }
+    }catch(_e){}
+  }
+
+  // Optional direct urls from planner
+  if (Array.isArray(plan.direct_urls)) for (const u0 of plan.direct_urls) if (_hasHttpUrl(u0)) urlSet.add(_cleanUrl(u0));
+
+  // If no seed URL, add a "maps" style query hint via search later
+  if (!hasSeed && addrHint){
+    plan.queries = _uniqList([`"${addrHint}" Chicago apartment`, ...(plan.queries||[])]).slice(0, 12);
+    preferredDomains.unshift("google.com");
+  }
+
+  // Same-domain URL discovery via Jina (stable, no external search)
+  if (hasSeed){
+    try{
+      const disc = await _discoverSameDomainUrlsViaJina(seedUrl, { max: 12 });
+      for (const u0 of disc) if (_hasHttpUrl(u0)) urlSet.add(_cleanUrl(u0));
+    }catch(_e){}
+  }
+
+  // External search in code (optional: DDG HTML via Jina). Disabled by default.
+  const maxTotal = plan.max_urls_total || 18;
+  // Optional: use Gemini's google_search tool (if enabled + available) to discover URLs.
+  if (cfg && cfg.useSearch && cfg.apiKey){
+    const q0 = (plan.queries && plan.queries.length) ? plan.queries[0] : `${bname} ${addr}`;
+    const gs = await geminiSearchUrlsViaGoogleTool(q0, cfg);
+    if (gs && Array.isArray(gs.urls) && gs.urls.length){
+      for (const u0 of gs.urls) urlSet.add(_cleanUrl(u0));
+    } else {
+      // If tool is unavailable or returned nothing, keep going (DDG or same-domain will still work).
+      // We store a short note for debugging.
+      if (planned && planned.meta) planned.meta.geminiSearchNote = (gs && gs.note) ? String(gs.note).slice(0, 200) : "empty";
+    }
+  }
+
+  const allowDdg = !!(cfg && cfg.allowDdgSearch);
+  if (allowDdg && !DDG_DISABLED) {
+    const maxPer = plan.max_urls_per_query || 6;
+    for (const q of (plan.queries || []).slice(0, 10)){
+      try{
+        const found = await _ddgSearchUrls(q, { maxUrls: maxPer });
+        for (const u0 of found) urlSet.add(_cleanUrl(u0));
+        if (urlSet.size >= maxTotal) break;
+      }catch(_e){}
+    }
+  }
+  const ranked = _rankAndTrimUrlsStable(Array.from(urlSet), hasSeed ? seedUrl : "", preferredDomains, maxTotal);
+  return { urls: ranked, plan, planMeta: planned.meta || null };
+}
+
+async function _docsFromUrlListViaJina(urls, { maxDocs = 6 } = {}){
+  const picked = (Array.isArray(urls) ? urls : []).filter(_hasHttpUrl).slice(0, maxDocs);
+  const docs = [];
+  for (const url of picked){
+    try{
+      const title = await _fetchTitleHintViaJina(url);
+      const text = await fetchTextViaJina(url);
+      if (!text || String(text).trim().length < 120) continue;
+      const chunk = _extractRelevantChunks(text, ["pet", "fees", "rent", "amenities", "review", "noise", "parking", "utilities", "lease", "condo", "hotel"], 26);
+      const finalText = (chunk && chunk.trim().length > 80) ? chunk : text.slice(0, 2200);
+      docs.push({ url, title: title || "", text: finalText });
+    }catch(_e){}
+  }
+  return docs;
+}
+
+function _normalizeInsightsOut(out, fallbackUrls){
+  const o = out && typeof out === "object" ? out : {};
+  const normSrc = (s)=> {
+    if (!s || typeof s !== "object") return null;
+    const url = _hasHttpUrl(s.url) ? _cleanUrl(String(s.url)) : null;
+    const text = String(s.text || "").trim();
+    if (!url || !text) return null;
+    return { url, title: s.title ? String(s.title) : null, text: text.slice(0, 260) };
+  };
+  const tags = Array.isArray(o.tags) ? o.tags : [];
+  const perks = Array.isArray(o.perks) ? o.perks : [];
+  const risks = Array.isArray(o.risks) ? o.risks : [];
+
+  const cleanTags = [];
+  for (const t of tags){
+    const tag = String((t && (t.tag || t.label)) || "").trim();
+    const src = normSrc(t && t.source);
+    if (tag && src) cleanTags.push({ tag, category: String(t.category||"").trim() || "general", confidence: Number.isFinite(Number(t.confidence)) ? Number(t.confidence) : 0.7, source: src });
+  }
+
+  const cleanPerks = [];
+  for (const p of perks){
+    const txt = String((p && (p.text || p.perk)) || "").trim();
+    const src = normSrc(p && p.source);
+    if (txt && src) cleanPerks.push({ text: txt, source: src });
+  }
+
+  const cleanRisks = [];
+  for (const r of risks){
+    const txt = String((r && (r.text || r.risk)) || "").trim();
+    const src = normSrc(r && r.source);
+    if (txt && src) cleanRisks.push({ text: txt, source: src });
+  }
+
+  const checks = Array.isArray(o.overlooked_checks) ? o.overlooked_checks : [];
+  const cleanChecks = checks.slice(0, 12).map(c => {
+    if (typeof c === "string") return { check: c, why: "" };
+    const chk = String((c && (c.check || c.label)) || "").trim();
+    const why = String((c && c.why) || "").trim();
+    return { check: chk, why };
+  }).filter(x => x.check || x.why);
+
+  const srcUrls = Array.isArray(o.source_urls) ? o.source_urls : (Array.isArray(fallbackUrls) ? fallbackUrls : []);
+  const cleanSrcUrls = _uniqList(srcUrls.map(u=>String(u||"").trim()).filter(_hasHttpUrl)).slice(0, 12);
+
+  return {
+    bio: String(o.bio || "").trim(),
+    tags: cleanTags.slice(0, 16),
+    perks: cleanPerks.slice(0, 10),
+    risks: cleanRisks.slice(0, 10),
+    overlooked_checks: cleanChecks,
+    source_urls: cleanSrcUrls
+  };
+}
+
+async function geminiExtractInsightsFromUrlList(seedUrl, urlList, u, cfg){
+  const urls = (Array.isArray(urlList) ? urlList : []).filter(_hasHttpUrl).slice(0, 10);
+  const openData = _summarizeOpenDataForPrompt(u);
+  const buildingHint = String((u && (u.name || u.buildingName || u.title || u.label)) || "").trim();
+  const addrHint = String((u && u.address) || "").trim();
+
+  const prompt = `
+You are an evidence-first apartment analyst.
+Use the URL context tool to read the provided URLs and synthesize qualitative insights.
+
+IMPORTANT RULES:
+- Do NOT invent facts.
+- Every tag/perk/risk MUST include a source object with:
+  - url (must be one of the provided URLs),
+  - title (if known),
+  - text: a short snippet copied from the page (<=240 chars).
+- If you cannot find evidence for an item, DO NOT output it. Put it into overlooked_checks as a suggestion instead.
+
+Return JSON only in this exact schema:
+{
+  "bio": string,
+  "tags": [{"tag":string,"category":string,"confidence":number,"source":{"url":string,"title":string|null,"text":string}}],
+  "perks": [{"text":string,"source":{"url":string,"title":string|null,"text":string}}],
+  "risks": [{"text":string,"source":{"url":string,"title":string|null,"text":string}}],
+  "overlooked_checks": [{"check":string,"why":string}],
+  "source_urls": [string]
+}
+
+Context:
+seed_url: ${_hasHttpUrl(seedUrl) ? seedUrl : "null"}
+building_hint: ${buildingHint || "unknown"}
+address_hint: ${addrHint || "unknown"}
+open_data_summary_json: ${JSON.stringify(openData)}
+
+URLs to read (use url_context):
+${urls.map((x,i)=>`[${i+1}] ${x}`).join("\n")}
+`;
+
+  const res = await geminiGenerateContent(cfg, {
+    promptText: prompt.trim(),
+    tools: [{ url_context: {} }],
+    temperature: 0.1,
+    maxOutputTokens: 1100
+  });
+
+  const parsed = _safeJsonFromText(res.text);
+  return { parsed, meta: res.raw, urlsUsed: urls };
+}
+
+
+async function enrichListingInsights(u){
+  if (!u || typeof u !== "object") return;
+  u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+  const cfg0 = (typeof getGeminiCfg === "function") ? getGeminiCfg() : null;
+  const force = !!(cfg0 && cfg0.forceRun);
+
+  if (u.metrics.listingInsights && !force) return;
+
+  const seedUrl = String((u.url || u.listingUrl || "")).trim();
+  const hasSeed = _hasHttpUrl(seedUrl);
+  const addrHint = String(u.address || "").trim();
+
+  const cfg = cfg0;
+  if (!cfg || !cfg.enabled || !cfg.apiKey) return;
+
+  // Need at least one anchor (seed URL or address) to search from.
+  if (!hasSeed && !addrHint) return;
+
+  try{
+    _ragSetStatus("RAG Insights: discovering sources (search → URL list)...", "running");
+    u.metrics.listingInsightsStatus = "running";
+
+    const disc = await stableDiscoverListingUrls(hasSeed ? seedUrl : "", u, cfg);
+    const urls = (disc && Array.isArray(disc.urls)) ? disc.urls : [];
+
+    // Persist debug telemetry (kept small)
+    u.metrics.listingInsightsPlan = {
+      queries: (disc.plan && Array.isArray(disc.plan.queries)) ? disc.plan.queries.slice(0, 10) : [],
+      preferred_domains: (disc.plan && Array.isArray(disc.plan.preferred_domains)) ? disc.plan.preferred_domains.slice(0, 10) : [],
+      direct_urls: (disc.plan && Array.isArray(disc.plan.direct_urls)) ? disc.plan.direct_urls.slice(0, 10) : [],
+      discovered_urls: urls.slice(0, 12)
+    };
+
+    if (!urls.length){
+      u.metrics.listingInsightsStatus = "weak";
+      u.metrics.listingInsightsReason = "no_urls_discovered";
+      _ragSetStatus("RAG Insights: no URLs discovered from search.", "warn");
+      return;
+    }
+
+    // 1) Preferred path: URL-context read over the discovered URL list
+    _ragSetStatus("RAG Insights: reading discovered URLs (url_context)...", "running");
+    const a = await geminiExtractInsightsFromUrlList(hasSeed ? seedUrl : urls[0], urls, u, cfg);
+
+    let out = _normalizeInsightsOut(a && a.parsed ? a.parsed : null, (a && a.urlsUsed) ? a.urlsUsed : urls);
+    let meta = a ? a.meta : null;
+
+    // 2) Fallback: fetch readable text via Jina and re-summarize without tools
+    if (!_isNonEmptyInsight(out) || (Array.isArray(out.tags) && out.tags.length === 0 && Array.isArray(out.perks) && out.perks.length === 0 && Array.isArray(out.risks) && out.risks.length === 0)){
+      _ragSetStatus("RAG Insights: url_context weak; fetching readable text (Jina) and re-synthesizing...", "warn");
+      const docs = await _docsFromUrlListViaJina(urls, { maxDocs: 6 });
+      if (docs && docs.length){
+        const b = await geminiInsightsFromProvidedDocs(hasSeed ? seedUrl : urls[0], docs, u, cfg);
+        out = _normalizeInsightsOut(b && b.parsed ? b.parsed : null, urls);
+        meta = b ? b.meta : meta;
+      }
+    }
+
+    if (!_isNonEmptyInsight(out)){
+      u.metrics.listingInsightsStatus = "weak";
+      u.metrics.listingInsightsReason = "empty_extraction";
+      _ragSetStatus("RAG Insights: weak/empty extraction (no evidence-backed items).", "warn");
+      return;
+    }
+
+    const usedUrlCtx = _inferUsedUrlContext(meta);
+    u.metrics.listingInsights = {
+      method: usedUrlCtx ? "rag_search_to_url_context" : "rag_search_to_docs",
+      usedSearch: true,
+      usedUrlContext: usedUrlCtx,
+      seedUrl: hasSeed ? seedUrl : null,
+      bio: out.bio || "",
+      tags: out.tags || [],
+      perks: out.perks || [],
+      risks: out.risks || [],
+      overlooked_checks: out.overlooked_checks || [],
+      source_urls: out.source_urls && out.source_urls.length ? out.source_urls : urls.slice(0, 10)
+    };
+    u.metrics.listingInsightsStatus = "ok";
+    u.metrics.listingInsightsReason = null;
+
+    _ragSetStatus("Gemini RAG Insights OK (search→url_context).", "ok");
+  } catch(e){
+    u.metrics.listingInsightsStatus = "fail";
+    u.metrics.listingInsightsReason = (e?.message || String(e));
+    u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
+    u.warnings.push("Listing insights RAG failed: " + (e?.message || String(e)));
+    _ragSetStatus("Gemini RAG Insights failed.", "warn");
+  }
+}
+
+// =============================
+// End qualitative insights
+// =============================
 
 async function enrichFromListingUrl(u){
   if (!u || typeof u !== "object") return;
-  if (u._listingEnriched) return;
+  // Allow rerun when "forceRun" is enabled (otherwise a first weak/empty run would permanently disable RAG for this unit)
+  try{
+    const cfg0 = (typeof getGeminiCfg === "function") ? getGeminiCfg() : null;
+    const force = !!(cfg0 && cfg0.forceRun);
+    if (u._listingEnriched && !force) return;
+    if (force) { try{ delete u._listingEnriched; }catch(_e){} }
+  }catch(_e){ if (u._listingEnriched) return; }
 
   const url = (u.url || u.listingUrl || "").trim();
   if (!_hasHttpUrl(url)) { u._listingEnriched = true; return; }
 
-  u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+  // Decide whether we still need listing enrichment
+  const needAny = (
+    _toNumOrNull(u.rentUsd ?? u.baseRentUsd) == null ||
+    _toNumOrNull(u.requiredFeesUsd) == null ||
+    _toNumOrNull(u.petRentMonthly) == null ||
+    _toNumOrNull(u.petFeeOneTime) == null ||
+    _isBlankOrUnknown(u.petPolicy) ||
+    !u.address
+  );
 
-  // 1) Try Gemini multi-hop RAG (Planner -> Extractor) if configured + enabled
-  const gcfg = loadGeminiCfg();
-  const allowGemini = !!(gcfg.apiKey && gcfg.model && gcfg.autoEnrich);
-  if (allowGemini){
-    try{
-      const rag = await runListingRag(url);
-      u.metrics.listingRag = {
-        extracted: rag.extracted,
-        plan: rag.plan,
-        meta: rag.meta,
-        cfgUsed: rag.cfgUsed,
-        retrievedAt: nowISO(),
-        seedUrl: url
-      };
-
-      const ex = rag.extracted || {};
-      if (!u.name && ex.title) u.name = ex.title;
-      if (!u.address && ex.address) u.address = ex.address;
-
-      if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && _toNumOrNull(ex.base_rent_usd) != null) {
-        u.baseRentUsd = _toNumOrNull(ex.base_rent_usd);
-      }
-      if (_toNumOrNull(u.requiredFeesUsd) == null && _toNumOrNull(ex.required_fees_monthly_usd) != null) {
-        u.requiredFeesUsd = _toNumOrNull(ex.required_fees_monthly_usd);
-      }
-      if (!u.petPolicy && ex.pet_policy) u.petPolicy = String(ex.pet_policy);
-      if (_toNumOrNull(u.petRentMonthly) == null && _toNumOrNull(ex.pet_rent_monthly_usd) != null) {
-        u.petRentMonthly = _toNumOrNull(ex.pet_rent_monthly_usd);
-      }
-      if (_toNumOrNull(u.petFeeOneTime) == null && _toNumOrNull(ex.pet_fee_one_time_usd) != null) {
-        u.petFeeOneTime = _toNumOrNull(ex.pet_fee_one_time_usd);
-      }
-    }catch(e){
-      u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
-      u.warnings.push("Gemini RAG failed (fallback to jina): " + (e?.message || String(e)));
-    }
-  }
-
-  // 2) Fallback: Jina text proxy + regex heuristics (keep original behavior)
   try{
-    const text = await fetchTextViaJina(url);
-    if (text){
-      const cands = _extractUsdCandidates(text);
+    const cfg0 = getGeminiCfg ? getGeminiCfg() : null;
+    if (cfg0 && cfg0.enabled && cfg0.autoEnrich && cfg0.apiKey) {
+      if (!needAny && !cfg0.forceRun) {
+        _ragSetStatus("Gemini RAG: skipped (no missing listing fields).", "muted");
+        try{ u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {}; u.metrics.listingRagStatus = "skipped"; u.metrics.listingRagReason = "no missing fields"; }catch(_e){}
+      }
+    }
+  }catch(_e){}
 
-      const baseRent = _pickBestBaseRent(cands);
-      const monthlyTotal = _pickBestMonthlyTotal(cands);
-      const petPolicy = _parsePetPolicy(text);
-      const petRent = _parsePetMoney(text, "rent");
-      const petFee = _parsePetMoney(text, "fee");
 
-      if (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && baseRent != null) {
-        u.baseRentUsd = baseRent;
+  // 1) Optional: Gemini RAG (planner -> extractor)
+  try{
+    const cfg = getGeminiCfg ? getGeminiCfg() : null;
+    if ((needAny || (cfg && cfg.forceRun)) && cfg && cfg.enabled && cfg.autoEnrich && cfg.apiKey) {
+      u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+      if (!u.metrics.listingRag) {
+        if (ragDebugEl) ragDebugEl.textContent = "";
+        _ragSetStatus("Gemini RAG: planning + extracting...", "running");
+        const rag = await geminiRagListing(url, u, cfg);
+        u.metrics.listingRag = rag;
+        u.metrics.listingRagMethod = rag && rag.method ? String(rag.method) : null;
+        u.metrics.listingRagUsedSearch = !!(rag && rag.usedSearch);
+        u.metrics.listingRagUsedUrlContext = !!(rag && rag.usedUrlContext);
+
+        const ex = rag && rag.extracted ? rag.extracted : null;
+        if (ex && typeof ex === "object") {
+          // Only fill if missing
+          if (!u.title && ex.title) u.title = String(ex.title);
+          if (!u.address && ex.address) u.address = String(ex.address);
+
+          const br = _toNumOrNull(ex.base_rent_usd);
+          const rf = _toNumOrNull(ex.required_fees_monthly_usd);
+          const pr = _toNumOrNull(ex.pet_rent_monthly_usd);
+          const pf = _toNumOrNull(ex.pet_fee_one_time_usd);
+
+          if (_toNumOrNull(u.rentUsd ?? u.baseRentUsd) == null && br != null) u.baseRentUsd = br;
+          if (_toNumOrNull(u.requiredFeesUsd) == null && rf != null) u.requiredFeesUsd = rf;
+          if (_toNumOrNull(u.petRentMonthly) == null && pr != null) u.petRentMonthly = pr;
+          if (_toNumOrNull(u.petFeeOneTime) == null && pf != null) u.petFeeOneTime = pf;
+          if (_isBlankOrUnknown(u.petPolicy) && ex.pet_policy) u.petPolicy = String(ex.pet_policy);
+
+          // Debug UI
+          _ragSetStatus("Gemini RAG: done.", "ok");
+          try{
+            const sn = (ex && Array.isArray(ex.supporting_snippets)) ? ex.supporting_snippets.length : 0;
+            u.metrics.listingRagStatus = (ex && (ex.address || ex.title || sn>0)) ? "ok" : "weak";
+            u.metrics.listingRagReason = (ex && ex.address) ? "address found" : ((sn>0) ? `snippets:${sn}` : "no extractable facts");
+          }catch(_e){}
+          _ragLog("RAG result:", rag);
+        } else {
+          _ragSetStatus("Gemini RAG: model returned non-JSON or empty extraction.", "warn");
+          try{ u.metrics.listingRagStatus = "weak"; u.metrics.listingRagReason = "empty extraction"; }catch(_e){}
+          _ragLog("RAG raw:", rag);
+        }
       }
-      if (_toNumOrNull(u.totalEstimateUsd) == null && monthlyTotal != null) {
-        u.totalEstimateUsd = monthlyTotal;
-      }
-      if (_toNumOrNull(u.requiredFeesUsd) == null && baseRent != null && monthlyTotal != null) {
-        const diff = monthlyTotal - baseRent;
-        if (diff >= 0 && diff <= 3000) u.requiredFeesUsd = Math.round(diff);
-      }
-      if (!u.petPolicy && petPolicy) u.petPolicy = petPolicy;
-      if (_toNumOrNull(u.petRentMonthly) == null && petRent != null) u.petRentMonthly = petRent;
-      if (_toNumOrNull(u.petFeeOneTime) == null && petFee != null) u.petFeeOneTime = petFee;
     }
   } catch(e){
     u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
-    u.warnings.push("Listing parse failed: " + (e?.message || String(e)));
-  } finally {
-    u._listingEnriched = true;
+    u.warnings.push("Gemini RAG failed: " + (e?.message || String(e)));
+    _ragSetStatus("Gemini RAG failed (fallback to Jina parse).", "warn");
+    try{ u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {}; u.metrics.listingRagStatus = "fail"; u.metrics.listingRagReason = (e?.message || String(e)); }catch(_e){}
+    _ragLog("RAG error:", { message: e?.message || String(e) });
   }
 
-  // Derived totals
+
+    // V8: After Gemini, run stable multi-page Jina extraction for missing hard fields (rent/fees/pets/address).
+  try{
+    if (_hasHttpUrl(url)) {
+      const needAddr = (!u.address || String(u.address).trim().length < 6);
+      const needRent = (_toNumOrNull(u.rentUsd) == null && _toNumOrNull(u.baseRentUsd) == null && _toNumOrNull(u.money && u.money.rent) == null);
+      const needFees = (_toNumOrNull(u.monthlyFeesUsd) == null && _toNumOrNull(u.money && u.money.fees) == null);
+      const needPets = (!u.policy || !u.policy.pets || String(u.policy.pets).trim().length < 2) ||
+                       (_toNumOrNull(u.petRentUsd) == null && _toNumOrNull(u.money && u.money.pet_rent) == null) ||
+                       (_toNumOrNull(u.petFeeUsd) == null && _toNumOrNull(u.money && u.money.pet_fee) == null);
+      const needAny = needAddr || needRent || needFees || needPets;
+
+      if (needAny){
+        const mp = await _jinaMultiPageExtractListing(url);
+        if (mp){
+          if (needAddr && mp.address && _isStrongAddress(mp.address) && !u.address) u.address = String(mp.address);
+
+          if (needRent && mp.base_rent_usd != null) {
+            u.baseRentUsd = mp.base_rent_usd;
+          }
+          if (needFees && mp.required_fees_monthly_usd != null) {
+            u.monthlyFeesUsd = mp.required_fees_monthly_usd;
+          }
+
+          if (mp.pet_policy && (!u.policy || !u.policy.pets)) {
+            u.policy = u.policy && typeof u.policy === "object" ? u.policy : {};
+            u.policy.pets = mp.pet_policy;
+          }
+          if (needPets && mp.pet_rent_monthly_usd != null) u.petRentUsd = mp.pet_rent_monthly_usd;
+          if (needPets && mp.pet_fee_one_time_usd != null) u.petFeeUsd = mp.pet_fee_one_time_usd;
+
+          // Create/augment listingRag to preserve trace even when Gemini is weak/empty
+          u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+          u.metrics.listingRag = u.metrics.listingRag && typeof u.metrics.listingRag === "object" ? u.metrics.listingRag : {
+            method: "open_web_jina",
+            usedSearch: false,
+            usedUrlContext: false,
+            seedUrl: url,
+            plan: null,
+            extracted: {},
+            meta: { planner: null, extractor: null }
+          };
+
+          const ex0 = u.metrics.listingRag.extracted && typeof u.metrics.listingRag.extracted === "object" ? u.metrics.listingRag.extracted : {};
+          if (!ex0.title && mp.title) ex0.title = String(mp.title);
+          if (!ex0.address && mp.address) ex0.address = String(mp.address);
+          if (ex0.base_rent_usd == null && mp.base_rent_usd != null) ex0.base_rent_usd = mp.base_rent_usd;
+          if (ex0.required_fees_monthly_usd == null && mp.required_fees_monthly_usd != null) ex0.required_fees_monthly_usd = mp.required_fees_monthly_usd;
+          if (!ex0.pet_policy && mp.pet_policy) ex0.pet_policy = mp.pet_policy;
+          if (ex0.pet_rent_monthly_usd == null && mp.pet_rent_monthly_usd != null) ex0.pet_rent_monthly_usd = mp.pet_rent_monthly_usd;
+          if (ex0.pet_fee_one_time_usd == null && mp.pet_fee_one_time_usd != null) ex0.pet_fee_one_time_usd = mp.pet_fee_one_time_usd;
+
+          ex0.supporting_snippets = Array.isArray(ex0.supporting_snippets) ? ex0.supporting_snippets : [];
+          if (Array.isArray(mp.supporting_snippets) && mp.supporting_snippets.length) {
+            ex0.supporting_snippets = ex0.supporting_snippets.concat(mp.supporting_snippets).slice(0, 18);
+          }
+          u.metrics.listingRag.extracted = ex0;
+          try{
+            const ex1 = u.metrics.listingRag.extracted || {};
+            u.metrics.listingRagStatus = (!_isEmptyListingExtraction(ex1)) ? "ok" : (u.metrics.listingRagStatus || "weak");
+            u.metrics.listingRagReason = (u.metrics.listingRagStatus === "ok") ? "filled via Jina multi-page" : (u.metrics.listingRagReason || "empty");
+          }catch(_e){}
+        }
+      }
+    }
+  }catch(_e){}
+
+  // 2.5) Broaden retrieval when official listing is JS-heavy / URL context is empty:
+  // Use DDG HTML search + Jina to fetch alternative readable sources (apartments.com/rentcafe/reviews/etc),
+  // then let Gemini extract strictly from those docs (no Google Search tool required).
+  try{
+    const cfg = (typeof getGeminiCfg === "function") ? getGeminiCfg() : null;
+    const stillNeed2 = (
+      _toNumOrNull(u.rentUsd ?? u.baseRentUsd) == null ||
+      _toNumOrNull(u.requiredFeesUsd) == null ||
+      _toNumOrNull(u.petRentMonthly) == null ||
+      _toNumOrNull(u.petFeeOneTime) == null ||
+      _isBlankOrUnknown(u.petPolicy)
+    );
+
+    if (stillNeed2 && cfg && cfg.enabled && cfg.autoEnrich && cfg.apiKey && cfg.allowDdgSearch && !DDG_DISABLED) {
+      _ragSetStatus("Gemini RAG: broadening to DDG multi-source docs...", "running");
+      const docs = await _ddgMultiSourceDocsForListing(url, u, { maxDocs: 5 });
+      if (docs && docs.length) {
+        const out = await geminiExtractListingFromProvidedDocs(url, docs, u, cfg);
+        const ex = out && out.parsed && typeof out.parsed === "object" ? out.parsed : null;
+
+        // Save docs and the parsed extraction for evidence
+        u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+        u.metrics.listingRagDocs = docs;
+        u.metrics.listingRagFromDocs = ex;
+        u.metrics.listingRagMethod = "rag_ddg_jina_docs";
+        u.metrics.listingRagUsedSearch = false;
+        u.metrics.listingRagUsedUrlContext = false;
+
+        if (ex && typeof ex === "object") {
+          // Fill missing only
+          if (!u.title && ex.title) u.title = String(ex.title);
+          if (!u.address && ex.address) u.address = String(ex.address);
+
+          const br = _toNumOrNull(ex.base_rent_usd);
+          const rf = _toNumOrNull(ex.required_fees_monthly_usd);
+          const pr = _toNumOrNull(ex.pet_rent_monthly_usd);
+          const pf = _toNumOrNull(ex.pet_fee_one_time_usd);
+
+          if (_toNumOrNull(u.rentUsd ?? u.baseRentUsd) == null && br != null) u.baseRentUsd = br;
+          if (_toNumOrNull(u.requiredFeesUsd) == null && rf != null) u.requiredFeesUsd = rf;
+          if (_toNumOrNull(u.petRentMonthly) == null && pr != null) u.petRentMonthly = pr;
+          if (_toNumOrNull(u.petFeeOneTime) == null && pf != null) u.petFeeOneTime = pf;
+          if (_isBlankOrUnknown(u.petPolicy) && ex.pet_policy) u.petPolicy = String(ex.pet_policy);
+
+          // Stitch a rag object so evidence generation can cite supporting_snippets
+          try{
+            u.metrics.listingRag = u.metrics.listingRag && typeof u.metrics.listingRag === "object" ? u.metrics.listingRag : {};
+            u.metrics.listingRag.method = "rag_ddg_jina_docs";
+            u.metrics.listingRag.extracted = ex;
+          }catch(_e){}
+
+          const sn = Array.isArray(ex.supporting_snippets) ? ex.supporting_snippets.length : 0;
+          u.metrics.listingRagStatus = (sn>0 || br!=null || rf!=null || u.petPolicy) ? "ok" : "weak";
+          u.metrics.listingRagReason = (sn>0) ? `docs_snippets:${sn}` : "docs had no extractable fields";
+          _ragSetStatus("Gemini RAG: done (DDG docs).", "ok");
+        } else {
+          u.metrics.listingRagStatus = "weak";
+          u.metrics.listingRagReason = "docs extraction empty";
+          _ragSetStatus("Gemini RAG: docs extraction empty.", "warn");
+        }
+      } else {
+        _ragSetStatus("Gemini RAG: DDG returned no usable docs.", "warn");
+      }
+    }
+  }catch(e){
+    u.warnings = Array.isArray(u.warnings) ? u.warnings : [];
+    u.warnings.push("Listing RAG (DDG docs) failed: " + (e?.message || String(e)));
+    _ragSetStatus("Gemini RAG: DDG docs failed.", "warn");
+  }
+
+// 3) Derived totals
+  u._listingEnriched = true;
+
   const rent = _toNumOrNull(u.rentUsd ?? u.baseRentUsd);
   const fees = _toNumOrNull(u.requiredFeesUsd);
   const pr = _toNumOrNull(u.petRentMonthly);
@@ -3897,6 +5864,24 @@ async function enrichFromListingUrl(u){
       u.totalEstimateUsd = Math.round(rent + fees);
     }
   }
+
+  // 4) Sync derived listing fields into canonical user-editable buckets (money/policy)
+  // This makes "RAG helped" visible in the Unit panel AND keeps JSON2 facts consistent.
+  u.money = (u.money && typeof u.money === "object") ? u.money : {};
+  if (_toNumOrNull(u.money.rent) == null && rent != null) u.money.rent = rent;
+  if (_toNumOrNull(u.money.required_fees_monthly) == null && fees != null) u.money.required_fees_monthly = fees;
+  if (_toNumOrNull(u.money.pet_rent_monthly) == null && pr != null) u.money.pet_rent_monthly = pr;
+  if (_toNumOrNull(u.money.pet_fee_one_time) == null && pf != null) u.money.pet_fee_one_time = pf;
+  if (_toNumOrNull(u.totalMonthlyCost) != null) u.money.total_monthly_cost = u.totalMonthlyCost;
+
+  // Pet policy normalization
+  u.policy = (u.policy && typeof u.policy === "object") ? u.policy : {};
+  const pp = String(u.petPolicy || u.policy.pets || "").trim();
+  if (pp) {
+    u.petPolicy = pp;
+    if (!u.policy.pets) u.policy.pets = pp;
+  }
+
 }
 
 function computeOverallFitScore(u, template){
@@ -3955,34 +5940,136 @@ async function fillOneUnit(u){
   u.poiCoverage = u.poiCoverage && typeof u.poiCoverage === "object" ? u.poiCoverage : {};
   u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
 
-  // Ensure we have lat/lon
+  // Optional: Listing URL RAG (rent/fees/pets/address). Run even when address is already provided.
+  // This is gated by Gemini config (enabled + autoEnrich + apiKey).
+  try{
+    const cfgL = (typeof getGeminiCfg === "function") ? getGeminiCfg() : null;
+    const hasUrlL = _hasHttpUrl((u.listingUrl || u.url || "").trim());
+    const needAnyL = (
+      _toNumOrNull(u.rentUsd ?? u.baseRentUsd) == null ||
+      _toNumOrNull(u.requiredFeesUsd) == null ||
+      _toNumOrNull(u.petRentMonthly) == null ||
+      _toNumOrNull(u.petFeeOneTime) == null ||
+      _isBlankOrUnknown(u.petPolicy) ||
+      !u.address
+    );
+    if (hasUrlL && cfgL && cfgL.enabled && cfgL.autoEnrich && cfgL.apiKey && (needAnyL || cfgL.forceRun)) {
+      u.status = "listing (rent/fees/pets)...";
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+      await enrichFromListingUrl(u);
+
+    }
+  }catch(e){
+    u.warnings.push("Listing URL RAG failed: " + (e?.message || String(e)));
+  }
+
+  // Ensure we have lat/lon (link-only friendly)
   if (!isNum(u.lat) || !isNum(u.lon)){
+
+    // If we don't have an address yet but DO have a listing URL, try listing enrichment FIRST
+    // so Shoreham-like pages can still produce a geocode-able address/title.
+    try{
+      const hasUrl = _hasHttpUrl((u.listingUrl || u.url || "").trim());
+      if (hasUrl && (!u.address || String(u.address).trim().length < 4)) {
+        u.status = "listing (for geocode)...";
+        saveJSON(LS_UNITS, units);
+        renderUnits();
+        await enrichFromListingUrl(u);
+      }
+    } catch(e){
+      u.warnings.push("Listing pre-enrich (for geocode) failed: " + (e?.message || String(e)));
+    }
+
     u.status = "geocoding...";
     saveJSON(LS_UNITS, units);
     renderUnits();
-    const geoQuery = buildGeocodeQuery({
-        name: u.buildingName || u.label || u.unitId || "",
-        address: u.address || "",
-        url: u.listingUrl || ""
-      });
-      if(!geoQuery){
-        u.status = "geocode_error";
-        u.warnings = (u.warnings || []);
-        u.warnings.push("Auto-geocode failed: missing address/buildingName and no usable maps link/coords in listingUrl.");
-        setStatus(bStatusEl, `Milestone B failed: ${u.unitId} missing geocode inputs (need address or lat/lon).`, "err");
-        return;
+
+    const url0 = (u.listingUrl || u.url || "").trim();
+
+    // Build a prioritized candidate list
+    const candidates = [];
+    const seen = new Set();
+    const pushCand = (q, source) => {
+      const qq = (q || "").trim();
+      if(!qq) return;
+      const key = qq.toLowerCase();
+      if(seen.has(key)) return;
+      seen.add(key);
+      candidates.push({ q: qq, source });
+    };
+
+    // 0) Pass-through coords/maps links if present
+    const passthrough = [u.address, url0].find(v => v && (parseLatLonFromText(v) || /google\.[^\/]+\/maps/i.test(v)));
+    if(passthrough) pushCand(passthrough, "passthrough");
+
+    // 1) Normal heuristic query (address/name/url)
+    const geoQuery1 = buildGeocodeQuery({
+      name: u.buildingName || u.label || u.name || u.unitId || "",
+      address: u.address || "",
+      url: url0
+    });
+    if(geoQuery1) pushCand(geoQuery1, "heuristic");
+
+    // 2) From Gemini RAG (if present)
+    const rag = u.metrics && u.metrics.listingRag ? u.metrics.listingRag : null;
+    const ex = rag && rag.extracted ? rag.extracted : null;
+    if(ex && typeof ex === "object"){
+      if(ex.address) pushCand(String(ex.address), "rag.address");
+      if(ex.title) pushCand(`${String(ex.title)}, Chicago, IL`, "rag.title");
+    }
+
+    // 3) From URL path
+    const hintFromUrl = _inferPropertyNameFromUrl(url0);
+    if(hintFromUrl) pushCand(`${hintFromUrl}, Chicago, IL`, "url_hint");
+
+    // 4) From Jina title hint (often contains brand / property name)
+    try{
+      if(url0){
+        const jinaHint = await _fetchTitleHintViaJina(url0);
+        if(jinaHint) pushCand(`${jinaHint}, Chicago, IL`, "jina_title");
       }
-      try{
-      const geo = await geocodeAddress(geoQuery);
-      if(!geo || !isNum(geo.lat) || !isNum(geo.lon)){
-        throw new Error("Geocode returned no coordinates");
-      }
-      if(!u.address) u.address = geoQuery;
-      u.lat = geo.lat; 
-      u.lon = geo.lon;
-    } catch(e){
+    }catch(_e){}
+
+    if(!candidates.length){
       u.status = "geocode_error";
-      u.warnings.push(`Geocode failed: ${e?.message || String(e)}`);
+      u.warnings.push("Auto-geocode failed: missing address/buildingName and no usable maps link/coords in listingUrl.");
+      setStatus(bStatusEl, `Milestone B failed: ${u.unitId} missing geocode inputs (need address or lat/lon).`, "err");
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+      return;
+    }
+
+    let lastErr = null;
+    for(const c of candidates){
+      // V7 Gate: skip weak geocode queries to avoid "Chicago downtown" poisoning.
+      if(!_isStrongGeocodeQuery(c.q)){
+        continue;
+      }
+
+      try{
+        const geo = await geocodeAddress(c.q);
+        if(!geo || !isNum(geo.lat) || !isNum(geo.lon)){
+          throw new Error("Geocode returned no coordinates");
+        }
+        if((!u.address || String(u.address).trim().length < 4) && _isStrongAddress(c.q)) u.address = c.q;
+        u.lat = geo.lat;
+        u.lon = geo.lon;
+        u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+        u.metrics.geocodeSource = c.source;
+        u.metrics.geocodeQueryUsed = c.q;
+        lastErr = null;
+        break;
+      } catch(e){
+        lastErr = e;
+      }
+    }
+
+    if(lastErr && (!isNum(u.lat) || !isNum(u.lon))){
+      u.status = "geocode_error";
+      u.metrics = u.metrics && typeof u.metrics === "object" ? u.metrics : {};
+      u.metrics.geocodeFailReason = (lastErr?.message || String(lastErr));
+      u.warnings.push(`Geocode failed: ${lastErr?.message || String(lastErr)}`);
       saveJSON(LS_UNITS, units);
       renderUnits();
       return;
@@ -4003,13 +6090,15 @@ async function fillOneUnit(u){
   // ----------------------------
   // Listing enrichment (rent / fees / pets) from listing URL (best-effort)
   // ----------------------------
-  u.status = "listing (parse)...";
-  saveJSON(LS_UNITS, units);
-  renderUnits();
-  try{
-    await enrichFromListingUrl(u);
-  }catch(e){
-    u.warnings.push("Listing enrichment failed: " + (e?.message || String(e)));
+  if (!u._listingEnriched) {
+    u.status = "listing (parse)...";
+    saveJSON(LS_UNITS, units);
+    renderUnits();
+    try{
+      await enrichFromListingUrl(u);
+    }catch(e){
+      u.warnings.push("Listing enrichment failed: " + (e?.message || String(e)));
+    }
   }
 
   const lat = u.lat, lon = u.lon;
@@ -4115,14 +6204,14 @@ async function fillOneUnit(u){
     u.metrics.osmGroceryQueryUrl = gro.turbo;
     u.metrics.osmOverpassUrl = gro.endpoint;
     u.poiLists.grocery = gro.listTop || [];
-    u.poiCoverage.grocery = gro.coverageSummary || {};
+    u.poiCoverage.grocery = (gro.coverageSummary || "0 results");
   } catch(e){
     u.warnings.push("Grocery query failed: " + (e?.message || String(e)));
     u.metrics.nearestGroceryM = null;
     u.metrics.groceryCount800m = null;
     u.metrics.groceryQueryLink = null;
     u.poiLists.grocery = [];
-    u.poiCoverage.grocery = {};
+    u.poiCoverage.grocery = "";
   }
 
   // ----------------------------
@@ -4146,14 +6235,14 @@ async function fillOneUnit(u){
     u.metrics.osmExploreQueryUrl = exp.turbo;
     u.metrics.osmOverpassUrl = exp.endpoint;
     u.poiLists.explore = exp.listTop || [];
-    u.poiCoverage.explore = exp.coverageSummary || {};
+    u.poiCoverage.explore = (exp.coverageSummary || "0 results");
   } catch(e){
     u.warnings.push("Explore query failed: " + (e?.message || String(e)));
     u.metrics.nearestExploreM = null;
     u.metrics.exploreCount800m = null;
     u.metrics.exploreQueryLink = null;
     u.poiLists.explore = [];
-    u.poiCoverage.explore = {};
+    u.poiCoverage.explore = "";
   }
 
   // ----------------------------
@@ -4226,6 +6315,23 @@ async function fillOneUnit(u){
     u.metrics.commuteDest = dest ? { label: dest.label || "Destination", lat: dest.lat, lon: dest.lon } : null;
   }
 
+
+  // ----------------------------
+  // Qualitative listing insights (RAG): bio + tags + overlooked checks (evidence-backed)
+  // Runs AFTER open-data fills so we can incorporate numeric signals as context.
+  // ----------------------------
+  try{
+    const cfg = getGeminiCfg ? getGeminiCfg() : null;
+    if (cfg && cfg.enabled && cfg.autoEnrich && cfg.apiKey) {
+      u.status = "listing insights...";
+      saveJSON(LS_UNITS, units);
+      renderUnits();
+      await enrichListingInsights(u);
+    }
+  } catch(e){
+    u.warnings.push("Listing insights failed: " + (e?.message || String(e)));
+  }
+
   u.metrics.lastFilledAt = nowISO();
 
   const s = String(u.status || "");
@@ -4281,6 +6387,10 @@ async function fillOneUnit(u){
     const crimeStats = computeCrimeScaleStats(units, "crimeCount12mo500m");
     if (crimeStats) {
       for (const u of units) {
+
+      
+
+
         if (!u.metrics) u.metrics = {};
         const c = Number(u.metrics.crimeCount12mo500m);
         if (!Number.isFinite(c)) continue;
@@ -4405,6 +6515,17 @@ const CANON_MAP = {
       if (!text || !String(text).trim()) return null;
       const exId = `ex_${shortId()}_${shortId()}`;
       const sourceMeta = normalizeSourceMeta({ url: url || "", title: title || "", address: "", note: "" });
+      // Sync excerpt url/title up to evidence.sourceMeta (treat placeholders as missing).
+      try{
+        if (ev && ev.sourceMeta) {
+          const curUrl = String(ev.sourceMeta.url || "").trim();
+          const curTitle = String(ev.sourceMeta.title || "").trim();
+          const isPlaceholderTitle = (!curTitle || curTitle.length < 2 || curTitle === "Listing" || curTitle === "Official listing details");
+          if (!curUrl && sourceMeta.url) ev.sourceMeta.url = sourceMeta.url;
+          if (isPlaceholderTitle && sourceMeta.title) ev.sourceMeta.title = sourceMeta.title;
+        }
+      }catch(_e){}
+
       if (meta && typeof meta === "object") sourceMeta.note = (sourceMeta.note ? (sourceMeta.note + " | ") : "") + JSON.stringify(meta);
       ev.excerpts.push({
         id: exId,
@@ -4412,13 +6533,6 @@ const CANON_MAP = {
         text: String(text),
         sourceMeta,
       });
-
-      // Minimal repair: if evidence-level sourceMeta looks "missing", backfill from excerpt
-      if (ev && ev.sourceMeta) {
-        if (!ev.sourceMeta.url && sourceMeta.url) ev.sourceMeta.url = sourceMeta.url;
-        if (!ev.sourceMeta.title && sourceMeta.title) ev.sourceMeta.title = sourceMeta.title;
-      }
-
       return exId;
     }
 
@@ -4454,16 +6568,29 @@ const CANON_MAP = {
 
       ev.status = (nonNullFacts > 0) ? "filled" : "contract_only";
       compactEvidence(ev);
+      // Minimal fix: if excerpts carry url/title, mirror them to evidence.sourceMeta to avoid looking "missing".
+      try{
+        ev.sourceMeta = (ev.sourceMeta && typeof ev.sourceMeta === "object") ? ev.sourceMeta : {};
+        if (Array.isArray(ev.excerpts) && ev.excerpts.length) {
+          const ex0 = ev.excerpts.find(ex => ex && (ex.url || ex.title));
+          if (ex0) {
+            if ((!ev.sourceMeta.url || String(ev.sourceMeta.url).trim() === "") && ex0.url) ev.sourceMeta.url = String(ex0.url);
+            if ((!ev.sourceMeta.title || String(ev.sourceMeta.title).trim() === "") && ex0.title) ev.sourceMeta.title = String(ex0.title);
+          }
+        }
+      }catch(_e){}
 
-      // Coverage policy (口径A): factsTotal = "需要 evidence 填的事实数" => fixed 15 for rental_unit
-      const factsTotal = (ev.entityType === "rental_unit") ? 15 : totalContractSlots;
-      const factsFilled = Math.min(nonNullFacts, factsTotal);
+      const emittedFacts = Object.keys(ev.facts || {}).length;
+
+      // Coverage policy (口径A): for rental_unit evidence, factsTotal is fixed to 15.
+      const targetTotal = (ev && ev.entityType === "rental_unit") ? 15 : totalContractSlots;
+      const filled = targetTotal ? Math.min(emittedFacts, targetTotal) : emittedFacts;
 
       ev.coverage = {
-        factsFilled,
-        factsTotal,
+        factsFilled: filled,
+        factsTotal: targetTotal,
         excerptsCount: nonEmptyEx,
-        completeness: factsTotal ? Math.round((factsFilled / factsTotal) * 100) / 100 : 0
+        completeness: targetTotal ? Math.round((filled / targetTotal) * 100) / 100 : 0
       };
       return ev;
     }
@@ -4496,13 +6623,8 @@ const CANON_MAP = {
       // Listing evidence (always keep)
       const eListing = pickDef(DEF_IDS.listing, u);
       if (eListing) {
-        // Listing: if Gemini RAG ran during Milestone B, mark as rag_*; otherwise treat as open-data/manual snapshot
-        const _rag = (u.metrics && typeof u.metrics === "object") ? u.metrics.listingRag : null;
-        if (_rag && _rag.meta && (_rag.meta.url_context_metadata || _rag.meta.grounding_metadata)) {
-          eListing.retrievalMethod = _rag.meta.grounding_metadata ? "rag_search_grounded" : "rag_url_context";
-        } else {
-          eListing.retrievalMethod = "open-data";
-        }
+        const ragM = (u.metrics && u.metrics.listingRag && u.metrics.listingRag.method) ? String(u.metrics.listingRag.method) : null;
+    eListing.retrievalMethod = ragM || "open-data";
         eListing.purpose = "fact_source";
         eListing.sourceMeta = normalizeSourceMeta({
           url: (u.url || u.listingUrl || ""),
@@ -4537,45 +6659,6 @@ const CANON_MAP = {
           url: (u.url || u.listingUrl || "")
         });
 
-        // If Gemini RAG ran, add explicit RAG excerpts/snippets (so JSON2 shows retrieval trace)
-        let exIdForFacts = exId;
-        try{
-          const rag = (u.metrics && typeof u.metrics === "object") ? u.metrics.listingRag : null;
-          if (rag && rag.extracted){
-            const meta = {
-              method: "planner->extractor",
-              model: rag.cfgUsed?.model || loadGeminiCfg().model,
-              tools: { url_context: !!rag.cfgUsed?.useUrlContext, google_search: !!rag.cfgUsed?.useSearch },
-              seedUrl: rag.seedUrl || (u.url || u.listingUrl || ""),
-              retrievedAt: rag.retrievedAt || nowISO()
-            };
-            const exRag = addExcerpt(eListing, {
-              title: "Gemini RAG extraction (URL context / Search grounding)",
-              text: JSON.stringify(rag.extracted, null, 2),
-              url: (u.url || u.listingUrl || ""),
-              meta
-            });
-            if (exRag) exIdForFacts = exRag;
-
-            const snips = Array.isArray(rag.extracted.supporting_snippets) ? rag.extracted.supporting_snippets : [];
-            const byField = {};
-            for (const s of snips){
-              if (!s || !s.text) continue;
-              const exS = addExcerpt(eListing, {
-                title: `Snippet: ${s.field || "support"}`,
-                text: String(s.text).slice(0, 800),
-                url: s.url || (u.url || u.listingUrl || ""),
-                meta: { field: s.field || null }
-              });
-              if (exS && s.field && !byField[s.field]) byField[s.field] = exS;
-            }
-            const pick = (field)=> byField[field] || exIdForFacts;
-            eListing._ragExcerptByField = { pick };
-          }
-        }catch(_e){}
-
-
-
         // Price + cost fields (align with metric_catalog formulas)
         const _baseRent = toNumOrNull(u.rentUsd ?? u.baseRentUsd);
         const _fees = toNumOrNull(u.requiredFeesUsd);
@@ -4588,16 +6671,49 @@ const CANON_MAP = {
           _totalMonthly = Math.round(_rentPlusFees + (_petRent || 0) + ((_petFee || 0) / 12));
         }
 
-        setFact(eListing, "money.rent", _baseRent, (eListing._ragExcerptByField?.pick("base_rent_usd") || exIdForFacts || exId));
-        setFact(eListing, "money.required_fees_monthly", _fees, (eListing._ragExcerptByField?.pick("required_fees_monthly_usd") || exIdForFacts || exId));
-        setFact(eListing, "money.pet_rent_monthly", _petRent, (eListing._ragExcerptByField?.pick("pet_rent_monthly_usd") || exIdForFacts || exId));
-        setFact(eListing, "money.pet_fee_one_time", _petFee, (eListing._ragExcerptByField?.pick("pet_fee_one_time_usd") || exIdForFacts || exId));
+        setFact(eListing, "money.rent", _baseRent, exId);
+        setFact(eListing, "money.required_fees_monthly", _fees, exId);
+        setFact(eListing, "money.pet_rent_monthly", _petRent, exId);
+        setFact(eListing, "money.pet_fee_one_time", _petFee, exId);
         // money.total_monthly_cost is formula-derived in metric_catalog; do not emit as a fact.
 
         // Pet policy: emit enum value (unknown allowed until user selects)
         if (u.petPolicy) {
-        setFact(eListing, "policy.pets", String(u.petPolicy), (eListing._ragExcerptByField?.pick("pet_policy") || exIdForFacts || exId));
+        setFact(eListing, "policy.pets", String(u.petPolicy), exId);
         }
+
+// If Gemini RAG produced supporting_snippets, attach them as separate excerpts and refs (best-effort).
+        try{
+          const rag = u.metrics && u.metrics.listingRag ? u.metrics.listingRag : null;
+          const snips = rag && rag.extracted && Array.isArray(rag.extracted.supporting_snippets) ? rag.extracted.supporting_snippets : [];
+          const mapFieldToKey = (f) => {
+            const k = String(f || "").trim();
+            if (k === "base_rent_usd") return "money.rent";
+            if (k === "required_fees_monthly_usd") return "money.required_fees_monthly";
+            if (k === "pet_policy") return "policy.pets";
+            if (k === "pet_rent_monthly_usd") return "money.pet_rent_monthly";
+            if (k === "pet_fee_one_time_usd") return "money.pet_fee_one_time";
+            return null;
+          };
+          for (const sn of snips){
+            const key = mapFieldToKey(sn?.field);
+            if (!key) continue;
+            const txt = String(sn?.text || "").trim();
+            if (!txt) continue;
+            const ex2 = addExcerpt(eListing, {
+              title: sn?.title || (`RAG snippet: ${sn?.field || ""}`),
+              text: txt,
+              url: sn?.url || "",
+              meta: { field: sn?.field || null, confidence: (typeof sn?.confidence === "number" ? sn.confidence : null), method: rag?.method || null }
+            });
+            if (ex2){
+              // Preserve current fact value, only add extra reference
+              const curVal = (eListing && eListing.facts) ? eListing.facts[canonKey(key)] : null;
+              setFact(eListing, key, curVal, ex2);
+            }
+          }
+        }catch(_e){}
+
 // Optional user-entered fields
         setFact(eListing, "laundry.in_unit_wd_bool", (typeof u.inUnitWD === "boolean" ? u.inUnitWD : null), exId);
         setFact(eListing, "appliance.gas_stove_bool", (typeof u.gasStove === "boolean" ? u.gasStove : null), exId);
@@ -4607,6 +6723,106 @@ const CANON_MAP = {
         // score.overall_fit is formula-derived in metric_catalog; do not emit as a fact.
 
         outById.set(eListing.id, finalize(eListing));
+
+        // V8: Qualitative insights evidence (optional)
+        try{
+          const li = (u.metrics && u.metrics.listingInsights) ? u.metrics.listingInsights : null;
+          if (li && (String(li.bio||"").trim() || (Array.isArray(li.tags) && li.tags.length) || (Array.isArray(li.perks) && li.perks.length) || (Array.isArray(li.risks) && li.risks.length))) {
+            const eIns = makeEvidenceFromDef("e_listing_insights", u);
+            if (eIns) {
+              eIns.retrievalMethod = (li.method ? String(li.method) : "rag_url_context");
+              eIns.purpose = "fact_source";
+              eIns.sourceMeta = normalizeSourceMeta({
+                url: (u.url || u.listingUrl || ""),
+                title: (u.name || u.label || "Listing Insights"),
+                address: (u.address || ""),
+                note: "Qualitative insights synthesized from web sources; see excerpts for citations."
+              });
+
+              const seedUrl = (u.url || u.listingUrl || "");
+              // Create excerpts for each tag/perk/risk (only if it has a source snippet)
+              const addSrcEx = (title, src) => {
+                if (!src || !src.text) return null;
+                return addExcerpt(eIns, {
+                  title: title || "Source snippet",
+                  text: String(src.text || "").trim(),
+                  url: String(src.url || seedUrl || "")
+                });
+              };
+
+              const allExIds = [];
+
+              // bio (link to at least one excerpt; if none, link to seed)
+              const bioText = String(li.bio || "").trim();
+              const bioEx = addExcerpt(eIns, {
+                title: "RAG synthesis (bio)",
+                text: bioText || "Bio unavailable (no extractable evidence).",
+                url: seedUrl
+              });
+              if (bioEx) allExIds.push(bioEx);
+
+              const tags = Array.isArray(li.tags) ? li.tags : [];
+              const tagLabels = [];
+              for (const t of tags.slice(0, 16)) {
+                const label = (t && t.tag) ? String(t.tag).trim() : "";
+                if (!label) continue;
+                tagLabels.push(label);
+                const exId = addSrcEx(`Tag: ${label}`, t.source);
+                if (exId) {
+                  allExIds.push(exId);
+                  // accumulate multiple refs
+                  setFact(eIns, "insights.tags", tagLabels, exId);
+                }
+              }
+
+              const perks = Array.isArray(li.perks) ? li.perks : [];
+              const perkTexts = [];
+              for (const p of perks.slice(0, 10)) {
+                const txt = (p && (p.text || p.perk)) ? String(p.text || p.perk).trim() : "";
+                if (!txt) continue;
+                perkTexts.push(txt);
+                const exId = addSrcEx(`Perk: ${txt.slice(0, 60)}`, p.source);
+                if (exId) {
+                  allExIds.push(exId);
+                  setFact(eIns, "insights.perks", perkTexts, exId);
+                }
+              }
+
+              const risks = Array.isArray(li.risks) ? li.risks : [];
+              const riskTexts = [];
+              for (const r of risks.slice(0, 10)) {
+                const txt = (r && (r.text || r.risk)) ? String(r.text || r.risk).trim() : "";
+                if (!txt) continue;
+                riskTexts.push(txt);
+                const exId = addSrcEx(`Risk: ${txt.slice(0, 60)}`, r.source);
+                if (exId) {
+                  allExIds.push(exId);
+                  setFact(eIns, "insights.risks", riskTexts, exId);
+                }
+              }
+
+              const checks = Array.isArray(li.overlooked_checks) ? li.overlooked_checks : [];
+              const checkTexts = checks.slice(0, 12).map(c => {
+                if (typeof c === "string") return c;
+                const chk = (c && c.check) ? String(c.check).trim() : "";
+                const why = (c && c.why) ? String(c.why).trim() : "";
+                return (chk && why) ? `${chk} — ${why}` : (chk || why);
+              }).filter(Boolean);
+
+              // Write base facts + attach references
+              setFact(eIns, "insights.bio", bioText || null, bioEx);
+              setFact(eIns, "insights.tags", tagLabels.length ? tagLabels : null, bioEx);
+              setFact(eIns, "insights.tags_detailed", tags.length ? tags : null, bioEx);
+              setFact(eIns, "insights.perks", perkTexts.length ? perkTexts : null, bioEx);
+              setFact(eIns, "insights.risks", riskTexts.length ? riskTexts : null, bioEx);
+              setFact(eIns, "insights.overlooked_checks", checkTexts.length ? checkTexts : null, bioEx);
+              setFact(eIns, "insights.source_urls", Array.isArray(li.source_urls) && li.source_urls.length ? li.source_urls : null, bioEx);
+
+              outById.set(eIns.id, finalize(eIns));
+            }
+          }
+        }catch(_e){}
+
       }
 
       // Geo evidence only if in bounds
@@ -4995,7 +7211,7 @@ template.evidence_pack.evidence = [...inputTwinEvidences, ...perUnitEvidences];
     loadDestToUI();
     renderUnits();
   })();
-})()
+})();
 </script>
 </body>
 </html>

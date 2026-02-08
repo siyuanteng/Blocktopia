@@ -95,3 +95,40 @@ KIND -> valueObj MAPPING (compiler-critical)
 
 No additional keys inside range:
 - range MUST contain only min and max (numbers). No extra keys.
+
+========================
+VII. PROFILE SUMMARY & TRAIT SCORES (UI-facing, schema-compliant)
+========================
+Goal: Provide UI-friendly outputs for a short bio and tunable trait sliders, WITHOUT changing the output schema.
+
+A) Short Bio (MUST attempt; include when evidence supports)
+- Add ONE core_fact entry:
+  - key: "profile.short_bio"
+  - valueType: "string"
+  - valueObj.str: concise bio <= 120 chars, written in the same language as the userEvidence
+  - valueUnit: "" (empty string) unless a unit is truly needed (rare)
+- Evidence rule:
+  - evidenceRefIds MUST reference the specific userEvidence IDs that directly support the bio content.
+  - Do NOT invent. If userEvidence is too sparse to write a grounded bio, omit this core_fact.
+
+B) Trait Scores (MUST attempt; include when evidence supports)
+- Add core_fact entries for the following traits (0-100 integer sliders):
+  1) key: "trait.tech_savvy"
+  2) key: "trait.high_pressure_tolerance"
+  3) key: "trait.planning_orientation"
+- For each trait core_fact:
+  - valueType: "number"
+  - valueObj.num: integer in [0,100]
+  - valueUnit: "0-100"
+  - confidence: must be >= 0.6 to extract; otherwise omit (do NOT guess a number)
+  - evidenceRefIds: reference the specific userEvidence IDs that support the trait inference
+- Interpretation guidance (non-binding; do not output explanations):
+  - tech_savvy: comfort with tools/automation/technical workflows
+  - high_pressure_tolerance: ability to operate under stress/urgency
+  - planning_orientation: preference for structure/advance planning vs spontaneity
+
+C) Evidence Index & Referencing (re-affirming critical rule)
+- Because evidence_index MUST copy referenced userEvidence verbatim:
+  - You MAY NOT create synthetic evidence items (no new ids).
+  - For every added core_fact above, choose evidenceRefIds from existing userEvidence IDs only.
+  - Ensure evidence_index includes ONLY the referenced userEvidence items, copied verbatim.
